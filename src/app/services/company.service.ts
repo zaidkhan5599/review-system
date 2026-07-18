@@ -1,0 +1,77 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+export interface Review {
+  id?: number;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+  timestamp?: number;
+  email?: string;
+  uploadedInvoiceName?: string;
+  invoiceNumber?: string;
+  flagCount?: number;
+  verified?: boolean;
+  status?: string;
+}
+
+export interface InteriorDesignCompany {
+  id?: number;
+  name: string;
+  logo: string;
+  state: string;
+  city: string;
+  location: string;
+  contactNumber: string;
+  reviews?: Review[];
+  averageRating?: number;
+  reviewCount?: number;
+  email?: string;
+  password?: string;
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class CompanyService {
+  private companiesApiUrl = 'http://localhost:9090/api/companies';
+  private managementApiUrl = 'http://localhost:9090/api/management/companies';
+
+  private options = { withCredentials: true };
+
+  constructor(private http: HttpClient) {}
+
+  getAllCompanies(): Observable<InteriorDesignCompany[]> {
+    // We use the management endpoint which returns all companies
+    return this.http.get<InteriorDesignCompany[]>(this.managementApiUrl);
+  }
+
+  addCompany(company: InteriorDesignCompany): Observable<any> {
+    return this.http.post(this.managementApiUrl, company, this.options);
+  }
+
+  updateCompany(id: number, company: InteriorDesignCompany): Observable<InteriorDesignCompany> {
+    return this.http.put<InteriorDesignCompany>(`${this.companiesApiUrl}/${id}`, company, this.options);
+  }
+
+  addReview(companyId: number, review: Review): Observable<Review> {
+    return this.http.post<Review>(`${this.companiesApiUrl}/${companyId}/reviews`, review, this.options);
+  }
+
+  flagReview(reviewId: number): Observable<Review> {
+    return this.http.post<Review>(`${this.companiesApiUrl}/reviews/${reviewId}/flag`, {}, this.options);
+  }
+
+  verifyReview(reviewId: number): Observable<Review> {
+    return this.http.post<Review>(`${this.companiesApiUrl}/reviews/${reviewId}/verify`, {}, this.options);
+  }
+
+  deleteReview(reviewId: number): Observable<any> {
+    return this.http.delete(`${this.companiesApiUrl}/reviews/${reviewId}`, this.options);
+  }
+
+  updateReview(reviewId: number, payload: { rating: number; comment: string; verified: boolean; status: string }): Observable<Review> {
+    return this.http.put<Review>(`${this.companiesApiUrl}/reviews/${reviewId}`, payload, this.options);
+  }
+}

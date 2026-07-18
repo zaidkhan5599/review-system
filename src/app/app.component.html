@@ -1,0 +1,478 @@
+<div class="app-container">
+  <!-- SIDEBAR: Location Tree -->
+  <aside>
+    <div class="logo-area">
+      <div class="logo-icon">
+        <i class="fa-solid fa-compass-drafting"></i>
+      </div>
+      <div class="logo-text">Genuine Reviews</div>
+    </div>
+
+    <div>
+      <div class="sidebar-section-title">Location Explorer</div>
+      <button class="reset-filter-btn" (click)="clearLocationFilter()">
+        <i class="fa-solid fa-globe"></i> All Locations
+      </button>
+
+      <div class="location-tree" style="margin-top: 1.25rem;">
+        <!-- Loop States -->
+        <div class="tree-node" *ngFor="let state of locationTree">
+          <div class="node-header" 
+               [class.active]="locationFilter.state === state.name && !locationFilter.city"
+               [class.expanded]="state.expanded"
+               (click)="state.expanded = !state.expanded; selectLocation(state.name)">
+            <div class="node-label">
+              <i class="fa-solid fa-chevron-right"></i>
+              <span>{{ state.name }}</span>
+            </div>
+            <span class="node-count">{{ state.count }}</span>
+          </div>
+
+          <!-- Loop Cities under State -->
+          <div class="node-children" *ngIf="state.expanded">
+            <div class="tree-node" *ngFor="let city of state.cities">
+              <div class="node-header" 
+                   [class.active]="locationFilter.state === state.name && locationFilter.city === city.name && !locationFilter.location"
+                   [class.expanded]="city.expanded"
+                   (click)="city.expanded = !city.expanded; selectLocation(state.name, city.name); $event.stopPropagation()">
+                <div class="node-label">
+                  <i class="fa-solid fa-chevron-right"></i>
+                  <span>{{ city.name }}</span>
+                </div>
+                <span class="node-count">{{ city.count }}</span>
+              </div>
+
+              <!-- Loop Locations under City -->
+              <div class="node-children" *ngIf="city.expanded">
+                <div class="node-header" 
+                     *ngFor="let loc of city.locations"
+                     [class.active]="locationFilter.state === state.name && locationFilter.city === city.name && locationFilter.location === loc.name"
+                     (click)="selectLocation(state.name, city.name, loc.name); $event.stopPropagation()"
+                     style="padding-left: 1rem;">
+                  <div class="node-label">
+                    <i class="fa-solid fa-location-dot" style="font-size: 0.75rem;"></i>
+                    <span>{{ loc.name }}</span>
+                  </div>
+                  <span class="node-count" style="background: rgba(99, 102, 241, 0.08); color: #818cf8;">{{ loc.count }}</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <main>
+    <!-- TOP HEADER -->
+    <div class="main-header">
+      <div class="title-group">
+        <h1>{{ getLocationHeader() }}</h1>
+        <p>Explore verified genuine reviews for interior design service providers.</p>
+      </div>
+
+      <!-- Authentication Widget / Header Controls -->
+      <div class="action-group">
+        <!-- Guest State -->
+        <ng-container *ngIf="!currentUser()">
+          <button class="btn btn-secondary" (click)="openAuthModal()">
+            <i class="fa-solid fa-user-plus"></i> Register / Log In
+          </button>
+        </ng-container>
+
+        <!-- Logged-in State -->
+        <ng-container *ngIf="currentUser() as user">
+          <div class="user-widget">
+            <div class="user-avatar-main">{{ user.name.substring(0, 1).toUpperCase() }}</div>
+            <div style="display: flex; flex-direction: column;">
+              <span style="font-size: 0.85rem; font-weight: 600;">{{ user.name }}</span>
+              <span class="user-badge" style="width: fit-content; margin-top: 0.15rem;">{{ user.role }}</span>
+            </div>
+            <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px;" (click)="logout()">
+              <i class="fa-solid fa-right-from-bracket"></i> Log Out
+            </button>
+          </div>
+        </ng-container>
+
+
+      </div>
+    </div>
+
+    <!-- TOOLBAR (Search & Filters) -->
+    <div class="toolbar">
+      <div class="search-container">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" [(ngModel)]="searchFilter" (input)="applyFilters()" class="search-input" placeholder="Search provider by name...">
+      </div>
+
+      <div class="rating-filters">
+        <span class="filter-label">Filter by Rating:</span>
+        <button class="filter-pill" [class.active]="ratingFilter === 0" (click)="setRatingFilter(0)">All Ratings</button>
+        <button class="filter-pill" [class.active]="ratingFilter === 4" (click)="setRatingFilter(4)">4.0 ★ & Above</button>
+        <button class="filter-pill" [class.active]="ratingFilter === 5" (click)="setRatingFilter(5)">5.0 ★ Only</button>
+      </div>
+    </div>
+
+    <!-- COMPANIES LISTING (Grouped dynamically by location) -->
+    <div *ngIf="filteredCompanies.length === 0" class="empty-state">
+      <i class="fa-solid fa-folder-open"></i>
+      <h3>No Results Found</h3>
+      <p>We couldn't find any interior design companies matching your filters. Try clearing your queries or selecting another location.</p>
+      <button class="btn btn-secondary" (click)="resetAllFilters()">Clear All Filters</button>
+    </div>
+
+    <div *ngIf="filteredCompanies.length > 0" style="display: flex; flex-direction: column; gap: 2rem;">
+
+      <!-- Let's group and display them cleanly -->
+      <div class="group-section">
+        <div class="group-header">
+          <i class="fa-solid fa-map-location-dot"></i>
+          <h2>All Service Providers</h2>
+          <span>({{ filteredCompanies.length }} providers listed)</span>
+        </div>
+        
+        <div class="company-grid">
+          <div class="company-card" *ngFor="let comp of filteredCompanies">
+            <div class="card-header">
+              <!-- Company Logo -->
+              <img *ngIf="comp.logo" [src]="comp.logo" class="company-logo" alt="Logo" onerror="this.style.display='none'">
+              <div *ngIf="!comp.logo" class="company-logo-placeholder">{{ comp.name.substring(0, 2).toUpperCase() }}</div>
+              
+              <div class="company-title-info">
+                <h3 class="company-name">{{ comp.name }}</h3>
+                <div class="location-badges">
+                  <span class="badge badge-accent">{{ comp.location }}</span>
+                  <span class="badge">{{ comp.city }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-rating-row">
+              <div class="stars-container">
+                <!-- Half star handler loop -->
+                <ng-container *ngFor="let type of getStarsArray(comp.averageRating || 0)">
+                  <i class="fa-solid fa-star" *ngIf="type === 1"></i>
+                  <i class="fa-solid fa-star-half-stroke" *ngIf="type === 0.5"></i>
+                  <i class="fa-regular fa-star" *ngIf="type === 0"></i>
+                </ng-container>
+              </div>
+              <span class="rating-avg-text">{{ (comp.averageRating || 0) > 0 ? comp.averageRating : 'Unrated' }}</span>
+              <span class="rating-count-text">({{ comp.reviewCount }} {{ comp.reviewCount === 1 ? 'Review' : 'Reviews' }})</span>
+            </div>
+
+            <div class="card-details">
+              <div class="card-detail-item">
+                <i class="fa-solid fa-phone"></i>
+                <span>{{ comp.contactNumber }}</span>
+              </div>
+              <div class="card-detail-item">
+                <i class="fa-solid fa-map-pin"></i>
+                <span>{{ comp.state }}</span>
+              </div>
+            </div>
+
+            <!-- Card Actions -->
+            <div class="card-actions">
+              <button class="card-btn card-btn-secondary" (click)="openDetailsModal(comp)">
+                <i class="fa-solid fa-circle-info"></i> Details
+              </button>
+              
+              <!-- Review trigger -->
+              <button class="card-btn card-btn-primary" (click)="openWriteReviewFromCard(comp)">
+                <i class="fa-solid fa-pen-clip"></i> Review
+              </button>
+
+              <!-- Admin Only Edit Company -->
+              <button *ngIf="currentUser()?.role === 'ADMIN'" 
+                      class="card-btn card-btn-secondary" 
+                      (click)="openAdminEditCompany(comp)" 
+                      style="grid-column: span 2; border-color: rgba(245,158,11,0.3); color: #f59e0b; background: rgba(245,158,11,0.05); margin-top: 0.25rem;">
+                <i class="fa-solid fa-pen-to-square"></i> Admin Edit Company
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ============================================== -->
+<!-- MODALS SECTION -->
+<!-- ============================================== -->
+
+<!-- 1. AUTH MODAL -->
+<app-auth-modal *ngIf="isAuthModalOpen" (close)="closeAuthModal()" (success)="onAuthSuccess()"></app-auth-modal>
+
+
+
+<!-- 3. DETAILS AND REVIEWS TIMELINE MODAL -->
+<div id="company-detail-modal" class="modal-backdrop" *ngIf="isDetailsModalOpen" (click)="closeDetailsModal()">
+  <div class="modal-content modal-content-wide" (click)="$event.stopPropagation()" *ngIf="activeCompany">
+    <div class="modal-header">
+      <h3>{{ activeCompany.name }}</h3>
+      <button class="close-btn" (click)="closeDetailsModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    
+    <div class="modal-body">
+      <div class="detail-layout">
+        <!-- Left Pane: Breakdown & Details -->
+        <div class="detail-info-pane">
+          <div class="detail-rating-card">
+            <div class="large-rating-num">{{ activeCompany.averageRating || '0.0' }}</div>
+            <div class="stars-container">
+              <ng-container *ngFor="let type of getStarsArray(activeCompany.averageRating || 0)">
+                <i class="fa-solid fa-star" *ngIf="type === 1"></i>
+                <i class="fa-solid fa-star-half-stroke" *ngIf="type === 0.5"></i>
+                <i class="fa-regular fa-star" *ngIf="type === 0"></i>
+              </ng-container>
+            </div>
+            <div class="rating-count-text">Based on {{ activeCompany.reviewCount }} {{ activeCompany.reviewCount === 1 ? 'Review' : 'Reviews' }}</div>
+          </div>
+
+          <div>
+            <div class="sidebar-section-title" style="margin-bottom: 0.75rem;">Genuine Rating Breakdown</div>
+            <div class="breakdown-list">
+              <div class="breakdown-row" *ngFor="let stars of [5, 4, 3, 2, 1]">
+                <span class="breakdown-label">{{ stars }} ★</span>
+                <div class="breakdown-bar-bg">
+                  <div class="breakdown-bar-fg" [style.width.%]="getBreakdownPercentage(stars)"></div>
+                </div>
+                <span class="breakdown-value">{{ getBreakdownPercentage(stars) }}%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-details" style="background: rgba(255,255,255,0.02); padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
+            <div class="card-detail-item">
+              <i class="fa-solid fa-location-dot"></i>
+              <span>{{ activeCompany.location }}, {{ activeCompany.city }}, {{ activeCompany.state }}</span>
+            </div>
+            <div class="card-detail-item">
+              <i class="fa-solid fa-phone"></i>
+              <span>{{ activeCompany.contactNumber }}</span>
+            </div>
+            <div class="card-detail-item" style="color: var(--success-color);">
+              <i class="fa-solid fa-circle-check"></i>
+              <span>Genuine Verified Ratings</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Pane: Timeline & Review Form -->
+        <div class="detail-reviews-pane">
+          <div class="sidebar-section-title" style="margin-bottom: 0.25rem;">Timeline of Reviews</div>
+          
+          <div class="reviews-list-container">
+            <div *ngIf="!activeCompany.reviews || activeCompany.reviews.length === 0" 
+                 style="text-align: center; padding: 2rem; color: var(--text-secondary); font-size: 0.85rem;">
+              <i class="fa-solid fa-comments" style="font-size: 1.5rem; margin-bottom: 0.5rem; opacity: 0.5;"></i>
+              <p>No honest reviews submitted yet. Be the first to share your experience!</p>
+            </div>
+
+            <!-- Loop Reviews -->
+            <div class="review-item" 
+                 *ngFor="let rev of activeCompany.reviews" 
+                 [class.flagged-suspicious]="rev.status === 'FLAGGED'">
+              
+              <div class="review-header">
+                <div class="reviewer-meta">
+                  <div class="reviewer-avatar">{{ rev.reviewerName.substring(0, 1).toUpperCase() }}</div>
+                  <div class="reviewer-name">{{ rev.reviewerName }}</div>
+                </div>
+                
+                <!-- Right Side: Badge & Date Stacked -->
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem;">
+                  <!-- Badges -->
+                  <div class="trust-badge-mini" 
+                       *ngIf="rev.verified" 
+                       style="color: var(--success-color); background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2);">
+                    <i class="fa-solid fa-circle-check"></i> Verified Purchase
+                  </div>
+                  <div class="trust-badge-mini" 
+                       *ngIf="!rev.verified && rev.status !== 'FLAGGED'" 
+                       style="color: var(--text-secondary); background: rgba(255,255,255,0.05); border-color: var(--card-border);">
+                    <i class="fa-solid fa-circle-question"></i> Unverified
+                  </div>
+                  <div class="trust-badge-mini" 
+                       *ngIf="rev.status === 'FLAGGED'" 
+                       style="color: var(--error-color); background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2);">
+                    <i class="fa-solid fa-circle-exclamation"></i> Suspicious
+                  </div>
+                  <span class="review-date">{{ rev.timestamp | date:'mediumDate' }}</span>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <div class="stars-container" style="font-size: 0.75rem;">
+                  <ng-container *ngFor="let type of getStarsArray(rev.rating)">
+                    <i class="fa-solid fa-star" *ngIf="type === 1"></i>
+                    <i class="fa-regular fa-star" *ngIf="type === 0"></i>
+                  </ng-container>
+                </div>
+                <span style="font-size: 0.75rem; font-weight: 600;">{{ rev.rating }}/5</span>
+              </div>
+
+              <p class="review-comment">"{{ rev.comment }}"</p>
+              
+              <!-- Attachment -->
+              <div *ngIf="rev.uploadedInvoiceName" style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                <i class="fa-solid fa-paperclip"></i> Invoice Proof: <em>{{ rev.uploadedInvoiceName }}</em>
+              </div>
+
+              <!-- Action buttons (Community Flagging + Admin Actions) -->
+              <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; border-top: 1px dashed var(--card-border); padding-top: 0.5rem;">
+                <button class="card-btn card-btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; height: auto; min-width: 0;" (click)="handleFlagReview(rev)">
+                  <i class="fa-solid fa-flag"></i> Flag ({{ rev.flagCount || 0 }})
+                </button>
+                
+                <!-- Admin Only buttons -->
+                <ng-container *ngIf="currentUser()?.role === 'ADMIN'">
+                  <button *ngIf="!rev.verified" class="card-btn card-btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; height: auto; min-width: 0; background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); color: #10b981;" (click)="handleVerifyReview(rev)">
+                    <i class="fa-solid fa-check"></i> Verify Proof
+                  </button>
+                  <button class="card-btn card-btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; height: auto; min-width: 0; color: #f59e0b; border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.05);" (click)="openAdminEditReview(rev)">
+                    <i class="fa-solid fa-pen-to-square"></i> Edit
+                  </button>
+                  <button class="card-btn card-btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; height: auto; min-width: 0; color: var(--error-color); border-color: rgba(239, 68, 68, 0.2);" (click)="handleDeleteReview(rev)">
+                    <i class="fa-solid fa-trash"></i> Delete
+                  </button>
+                </ng-container>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- WRITE REVIEW (ONLY FOR LOGGED-IN REVIEWERS) -->
+          <div style="border-top: 1px solid var(--card-border); padding-top: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+            <div style="font-weight: 700; font-size: 0.95rem;">Write an Honest Review</div>
+
+            <div *ngIf="!currentUser() || currentUser()?.role !== 'REVIEWER'" 
+                 style="background: rgba(99,102,241,0.08); padding: 1.25rem; border-radius: 10px; border: 1px solid rgba(99,102,241,0.15); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+              <i class="fa-solid fa-user-lock" style="font-size: 1.5rem; color: var(--accent-primary);"></i>
+              <p style="font-size: 0.85rem; font-weight: 500;">Please register or log in as a **Reviewer** to submit your feedback.</p>
+              <button class="btn btn-primary" (click)="openAuthModal()" style="padding: 0.4rem 1rem; font-size: 0.8rem; border-radius: 6px; margin-top: 0.25rem;">Log In Now</button>
+            </div>
+
+            <form *ngIf="currentUser()?.role === 'REVIEWER'" (submit)="submitNewReview($event)" style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Your Profile Name</label>
+                  <input type="text" [value]="currentUser()?.name" disabled style="background: rgba(255,255,255,0.03);">
+                </div>
+                <div class="form-group">
+                  <label>Your Registered Email</label>
+                  <input type="text" [value]="currentUser()?.email" disabled style="background: rgba(255,255,255,0.03);">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Select Rating *</label>
+                  <div class="interactive-stars">
+                    <i class="fa-regular fa-star" *ngFor="let val of [1,2,3,4,5]" 
+                       [class.fa-solid]="newReview.rating >= val" 
+                       [class.active]="newReview.rating >= val" 
+                       (click)="setFormRating(val)"></i>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Quick Experience Tags (Click to add)</label>
+                  <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.25rem;">
+                    <span class="badge badge-accent" style="cursor: pointer; font-size: 0.65rem;" (click)="addCommentTag('Budget Friendly')">+ Budget Friendly</span>
+                    <span class="badge badge-accent" style="cursor: pointer; font-size: 0.65rem;" (click)="addCommentTag('Great Designs')">+ Great Designs</span>
+                    <span class="badge badge-accent" style="cursor: pointer; font-size: 0.65rem;" (click)="addCommentTag('Timely Delivery')">+ Timely Delivery</span>
+                    <span class="badge badge-accent" style="cursor: pointer; font-size: 0.65rem;" (click)="addCommentTag('Professional')">+ Professional</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="rev-comment">Review Details *</label>
+                <textarea id="rev-comment" name="comment" [(ngModel)]="newReview.comment" rows="2" placeholder="Tell others about your experience..." required></textarea>
+              </div>
+
+              <!-- Upload Invoice Proof -->
+              <div class="form-group">
+                <label>Upload Invoice / Estimate Proof (Optional - Earns "Verified Purchase" Badge)</label>
+                <div id="invoice-dropzone" 
+                     (dragover)="$event.preventDefault()" 
+                     (drop)="$event.preventDefault()"
+                     (click)="invoiceFileInput.click()"
+                     style="border: 1px dashed var(--card-border); padding: 0.75rem; border-radius: 8px; text-align: center; cursor: pointer; background: rgba(255,255,255,0.01); transition: var(--transition-smooth);">
+                  <i class="fa-solid fa-file-invoice" style="font-size: 1.25rem; color: var(--text-secondary); margin-bottom: 0.25rem;"></i>
+                  <p style="font-size: 0.75rem; color: var(--text-secondary);">Click to browse and attach your receipt/invoice PDF or image</p>
+                  
+                  <input type="file" #invoiceFileInput style="display: none;" (change)="onInvoiceSelected($event)">
+                  
+                  <div *ngIf="selectedInvoiceFile" style="margin-top: 0.5rem; font-size: 0.75rem; font-weight: 600; color: var(--success-color); display: flex; align-items: center; justify-content: center; gap: 0.25rem;">
+                    <i class="fa-solid fa-paperclip"></i> <span>{{ selectedInvoiceFile }}</span>
+                    <button type="button" class="close-btn" style="display: inline-flex; width: 16px; height: 16px; font-size: 0.65rem; margin-left: 0.25rem; background: rgba(255,255,255,0.1);" (click)="removeInvoice(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="align-self: flex-end; padding: 0.5rem 1.25rem;">
+                Submit Genuine Review
+              </button>
+            </form>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 4. OTP IDENTITY VERIFICATION MODAL -->
+<div id="otp-verification-modal" class="modal-backdrop" *ngIf="isOtpModalOpen" (click)="isOtpModalOpen = false">
+  <div class="modal-content" style="max-width: 400px;" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Verify Your Identity</h3>
+      <button class="close-btn" (click)="isOtpModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" style="text-align: center; gap: 1.25rem;">
+      <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">
+        We have simulated sending a 4-digit verification code to your email. Please enter it below to complete your review.
+      </p>
+      <div class="form-group" style="align-items: center;">
+        <input type="text" [(ngModel)]="otpInput" placeholder="e.g. 1234" maxlength="4" style="width: 150px; text-align: center; font-size: 1.5rem; letter-spacing: 0.4rem; font-weight: 700; padding: 0.5rem; background: rgba(0,0,0,0.2);">
+      </div>
+      <div *ngIf="otpError" class="form-warning" style="justify-content: center; align-items: center;">
+        <i class="fa-solid fa-circle-exclamation"></i> Invalid verification code. Try again.
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content: center; width: 100%;">
+      <button class="btn btn-primary" style="width: 100%;" (click)="confirmOtp()">Verify & Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- 5. ADMIN EDIT COMPANY MODAL -->
+<app-company-edit-modal *ngIf="isEditCompanyModalOpen && activeCompanyForEdit"
+                        [company]="activeCompanyForEdit"
+                        (close)="closeAdminEditCompany()"
+                        (success)="fetchCompanies()"></app-company-edit-modal>
+
+<!-- 6. ADMIN EDIT REVIEW MODAL -->
+<app-review-edit-modal *ngIf="isEditReviewModalOpen && activeReviewForEdit"
+                       [review]="activeReviewForEdit"
+                       (close)="closeAdminEditReview()"
+                       (success)="fetchCompanies()"></app-review-edit-modal>
+
+
+<!-- ============================================== -->
+<!-- TOAST NOTIFICATIONS WIDGET -->
+<!-- ============================================== -->
+<div id="toast-container">
+  <div class="toast" *ngFor="let toast of toasts" 
+       [class.toast-success]="toast.type === 'success'" 
+       [class.toast-error]="toast.type === 'error'">
+    <i class="fa-solid fa-circle-check" *ngIf="toast.type === 'success'"></i>
+    <i class="fa-solid fa-triangle-exclamation" *ngIf="toast.type === 'error'"></i>
+    <div>{{ toast.message }}</div>
+  </div>
+</div>
