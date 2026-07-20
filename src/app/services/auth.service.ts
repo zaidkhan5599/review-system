@@ -15,7 +15,7 @@ export interface User {
   providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = 'http://localhost:9090/api/auth';
+  private apiUrl = '/api/auth';
   
   // Stores the current user state
   currentUser = signal<User | null>(null);

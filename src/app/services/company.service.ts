@@ -35,8 +35,8 @@ export interface InteriorDesignCompany {
   providedIn: 'root'
 })
 export class CompanyService {
-  private companiesApiUrl = 'http://localhost:9090/api/companies';
-  private managementApiUrl = 'http://localhost:9090/api/management/companies';
+  private companiesApiUrl = '/api/companies';
+  private managementApiUrl = '/api/management/companies';
 
   private options = { withCredentials: true };
 

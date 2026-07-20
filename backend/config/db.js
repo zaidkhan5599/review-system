@@ -1,0 +1,235 @@
+const mysql = require('mysql2/promise');
+const { Pool: PgPool } = require('pg');
+const bcrypt = require('bcryptjs');
+require('dotenv').config();
+
+let dbAdapter;
+
+async function getPool() {
+  if (dbAdapter) return dbAdapter;
+
+  const postgresUrl = process.env.POSTGRES_URL || process.env.DATABASE_URL;
+
+  if (postgresUrl) {
+    console.log('Connecting to Vercel Postgres / PostgreSQL...');
+    const pgPool = new PgPool({
+      connectionString: postgresUrl,
+      ssl: { rejectUnauthorized: false }
+    });
+
+    dbAdapter = {
+      isPg: true,
+      async query(sql, params = []) {
+        // Flatten params array if passed as nested array e.g. [ [a, b] ]
+        const flatParams = params.length === 1 && Array.isArray(params[0]) ? params[0] : params;
+        
+        let paramIndex = 1;
+        let pgSql = sql.replace(/\?/g, () => `$${paramIndex++}`);
+
+        if (pgSql.trim().toUpperCase().startsWith('INSERT') && !pgSql.toUpperCase().includes('RETURNING')) {
+          pgSql += ' RETURNING id';
+        }
+
+        const res = await pgPool.query(pgSql, flatParams);
+        
+        if (pgSql.trim().toUpperCase().startsWith('INSERT')) {
+          const insertId = res.rows.length > 0 ? res.rows[0].id : null;
+          return [{ insertId }, res.rows];
+        }
+
+        // Return rows matching mysql2 [rows, fields] array destructuring
+        return [res.rows, res.fields];
+      }
+    };
+  } else {
+    console.log('Connecting to MySQL database...');
+    // Create temporary connection to ensure the database exists
+    try {
+      const tempConnection = await mysql.createConnection({
+        host: process.env.DB_HOST || 'localhost',
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASSWORD || 'admin',
+      });
+
+      await tempConnection.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'interior_design_db'}\``);
+      await tempConnection.end();
+    } catch (err) {
+      console.warn('MySQL database creation check warning:', err.message);
+    }
+
+    const mysqlPool = mysql.createPool({
+      host: process.env.DB_HOST || 'localhost',
+      user: process.env.DB_USER || 'root',
+      password: process.env.DB_PASSWORD || 'admin',
+      database: process.env.DB_NAME || 'interior_design_db',
+      waitForConnections: true,
+      connectionLimit: 10,
+      queueLimit: 0
+    });
+
+    dbAdapter = {
+      isPg: false,
+      async query(sql, params = []) {
+        return await mysqlPool.query(sql, params);
+      }
+    };
+  }
+
+  return dbAdapter;
+}
+
+async function initDb() {
+  const dbPool = await getPool();
+
+  if (dbPool.isPg) {
+    // 1. Create Reviewers Table in Postgres
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS reviewers (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        email VARCHAR(255) NOT NULL UNIQUE,
+        mobile_number VARCHAR(255) NOT NULL UNIQUE,
+        password VARCHAR(255) NOT NULL
+      )
+    `);
+
+    // 2. Create Companies Table in Postgres
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS companies (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        logo TEXT,
+        state VARCHAR(255) NOT NULL,
+        city VARCHAR(255) NOT NULL,
+        location VARCHAR(255) NOT NULL,
+        contact_number VARCHAR(255) NOT NULL,
+        email VARCHAR(255) UNIQUE,
+        password VARCHAR(255)
+      )
+    `);
+
+    // 3. Create Reviews Table in Postgres
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS reviews (
+        id SERIAL PRIMARY KEY,
+        reviewer_name VARCHAR(255) NOT NULL,
+        rating INT NOT NULL,
+        comment TEXT,
+        timestamp BIGINT NOT NULL,
+        email VARCHAR(255),
+        uploaded_invoice_name VARCHAR(255),
+        invoice_number VARCHAR(255),
+        flag_count INT NOT NULL DEFAULT 0,
+        verified BOOLEAN NOT NULL DEFAULT FALSE,
+        status VARCHAR(255) NOT NULL DEFAULT 'UNVERIFIED',
+        company_id INT NOT NULL,
+        reviewer_id INT,
+        FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+        FOREIGN KEY (reviewer_id) REFERENCES reviewers(id) ON DELETE SET NULL
+      )
+    `);
+  } else {
+    // 1. Create Reviewers Table in MySQL
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS reviewers (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        email VARCHAR(255) NOT NULL UNIQUE,
+        mobile_number VARCHAR(255) NOT NULL UNIQUE,
+        password VARCHAR(255) NOT NULL
+      )
+    `);
+
+    // 2. Create Companies Table in MySQL
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS companies (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        logo LONGTEXT,
+        state VARCHAR(255) NOT NULL,
+        city VARCHAR(255) NOT NULL,
+        location VARCHAR(255) NOT NULL,
+        contact_number VARCHAR(255) NOT NULL,
+        email VARCHAR(255) UNIQUE,
+        password VARCHAR(255)
+      )
+    `);
+
+    // 3. Create Reviews Table in MySQL
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS reviews (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        reviewer_name VARCHAR(255) NOT NULL,
+        rating INT NOT NULL,
+        comment TEXT,
+        timestamp BIGINT NOT NULL,
+        email VARCHAR(255),
+        uploaded_invoice_name VARCHAR(255),
+        invoice_number VARCHAR(255),
+        flag_count INT NOT NULL DEFAULT 0,
+        verified BOOLEAN NOT NULL DEFAULT FALSE,
+        status VARCHAR(255) NOT NULL DEFAULT 'UNVERIFIED',
+        company_id INT NOT NULL,
+        reviewer_id INT,
+        FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+        FOREIGN KEY (reviewer_id) REFERENCES reviewers(id) ON DELETE SET NULL
+      )
+    `);
+  }
+
+  // Seed sample data if database is empty
+  const [rows] = await dbPool.query('SELECT COUNT(*) as count FROM companies');
+  const count = parseInt(rows[0].count, 10);
+  if (count === 0) {
+    console.log('Seeding initial sample data into database...');
+    const hashedPass = await bcrypt.hash('password123', 10);
+
+    const companies = [
+      ['DesignCo', 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Pune', 'Baner', '9876543210', 'designco@example.com', hashedPass],
+      ['HomeStyle', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Pune', 'Katraj', '8765432109', 'homestyle@example.com', hashedPass],
+      ['Elite Spaces', 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Mumbai', 'Bandra', '7654321098', 'elitespaces@example.com', hashedPass],
+      ['Luxe Living', 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Mumbai', 'Andheri', '6543210987', 'luxeliving@example.com', hashedPass],
+      ['Modern Nest', 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=200&h=200&q=80', 'Karnataka', 'Bangalore', 'Indiranagar', '5432109876', 'modernnest@example.com', hashedPass],
+      ['Pixel Interiors', 'https://images.unsplash.com/photo-1617806118233-18e1db207f62?auto=format&fit=crop&w=200&h=200&q=80', 'Karnataka', 'Bangalore', 'Whitefield', '4321098765', 'pixelinteriors@example.com', hashedPass],
+      ['Connaught Decors', 'https://images.unsplash.com/photo-1616046229478-9901c5536a45?auto=format&fit=crop&w=200&h=200&q=80', 'Delhi', 'New Delhi', 'Connaught Place', '3210987654', 'connaught@example.com', hashedPass],
+    ];
+
+    const insertedCompanies = [];
+    for (const c of companies) {
+      const [result] = await dbPool.query(
+        'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        c
+      );
+      insertedCompanies.push({ id: result.insertId, name: c[0] });
+    }
+
+    const c1Id = insertedCompanies.find(c => c.name === 'DesignCo').id;
+    const c2Id = insertedCompanies.find(c => c.name === 'HomeStyle').id;
+    const c3Id = insertedCompanies.find(c => c.name === 'Elite Spaces').id;
+    const c5Id = insertedCompanies.find(c => c.name === 'Modern Nest').id;
+
+    const timestamp = Date.now();
+    const reviews = [
+      ['John Doe', 5, 'Great service and extremely professional team! Loved their design ideas.', timestamp, 'john.doe@example.com', null, null, 0, true, 'VERIFIED', c1Id],
+      ['Aishwarya R.', 4, 'Very creative designs. Execution was timely. Highly recommended.', timestamp, 'aishwarya@example.com', null, null, 0, true, 'VERIFIED', c1Id],
+      ['Ramesh Kumar', 3, 'Decent work but communication could be improved. Overall average.', timestamp, 'ramesh@example.com', null, null, 0, true, 'VERIFIED', c1Id],
+      ['Neha Sharma', 5, 'Excellent style! They understood exactly what we wanted for our home.', timestamp, 'neha@example.com', null, null, 0, true, 'VERIFIED', c2Id],
+      ['Sanjay G.', 5, 'Mind-blowing designs. Complete transformation of my living room!', timestamp, 'sanjay@example.com', null, null, 0, true, 'VERIFIED', c2Id],
+      ['Rahul Mehta', 4, 'Very premium designs, but slightly on the expensive side.', timestamp, 'rahul@example.com', null, null, 0, true, 'VERIFIED', c3Id],
+      ['Karthik S.', 5, 'Outstanding execution! The project finished 10 days ahead of schedule.', timestamp, 'karthik@example.com', null, null, 0, true, 'VERIFIED', c5Id],
+    ];
+
+    for (const r of reviews) {
+      await dbPool.query(
+        'INSERT INTO reviews (reviewer_name, rating, comment, timestamp, email, uploaded_invoice_name, invoice_number, flag_count, verified, status, company_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        r
+      );
+    }
+    console.log('Sample data seeded successfully.');
+  }
+}
+
+module.exports = {
+  getPool,
+  initDb,
+};

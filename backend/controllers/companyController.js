@@ -1,0 +1,535 @@
+const { getPool } = require('../config/db');
+const bcrypt = require('bcryptjs');
+
+// Helper to calculate Jaccard Similarity between two comments
+const calculateJaccardSimilarity = (s1, s2) => {
+  if (!s1 || !s2) return 0.0;
+  
+  const words1 = new Set(s1.toLowerCase().trim().split(/\W+/).filter(Boolean));
+  const words2 = new Set(s2.toLowerCase().trim().split(/\W+/).filter(Boolean));
+  
+  if (words1.size === 0 || words2.size === 0) {
+    return 0.0;
+  }
+  
+  const intersection = new Set([...words1].filter(x => words2.has(x)));
+  const union = new Set([...words1, ...words2]);
+  
+  return intersection.size / union.size;
+};
+
+// Helper to fetch reviews for a list of company IDs and format them in camelCase
+const getReviewsForCompanies = async (dbPool, companyIds) => {
+  if (companyIds.length === 0) return {};
+  
+  const [reviews] = await dbPool.query(
+    'SELECT * FROM reviews WHERE company_id IN (?) ORDER BY timestamp DESC',
+    [companyIds]
+  );
+  
+  const mapping = {};
+  companyIds.forEach(id => { mapping[id] = []; });
+  reviews.forEach(r => {
+    // Map database properties (snake_case) to frontend properties (camelCase)
+    const review = {
+      id: r.id,
+      reviewerName: r.reviewer_name,
+      rating: r.rating,
+      comment: r.comment,
+      timestamp: typeof r.timestamp === 'string' ? parseInt(r.timestamp, 10) : Number(r.timestamp),
+      email: r.email,
+      uploadedInvoiceName: r.uploaded_invoice_name,
+      invoiceNumber: r.invoice_number,
+      flagCount: r.flag_count,
+      verified: !!r.verified,
+      status: r.status,
+      companyId: r.company_id,
+      reviewerId: r.reviewer_id
+    };
+    
+    if (mapping[r.company_id]) {
+      mapping[r.company_id].push(review);
+    }
+  });
+  return mapping;
+};
+
+// Helper to calculate ratings and map company properties to camelCase
+const formatCompany = (c, reviews = []) => {
+  const company = {
+    id: c.id,
+    name: c.name,
+    logo: c.logo,
+    state: c.state,
+    city: c.city,
+    location: c.location,
+    contactNumber: c.contact_number,
+    email: c.email,
+    reviews: reviews
+  };
+
+  const verifiedReviews = company.reviews.filter(r => r.verified);
+  company.reviewCount = verifiedReviews.length;
+  
+  if (company.reviewCount === 0) {
+    company.averageRating = 0.0;
+  } else {
+    const sum = verifiedReviews.reduce((acc, r) => acc + r.rating, 0);
+    company.averageRating = Math.round((sum / company.reviewCount) * 10) / 10;
+  }
+  
+  return company;
+};
+
+// GET /api/companies & GET /api/management/companies
+const getAllCompanies = async (req, res) => {
+  const dbPool = await getPool();
+  try {
+    const [companies] = await dbPool.query('SELECT * FROM companies');
+    const companyIds = companies.map(c => c.id);
+    const reviewsMap = await getReviewsForCompanies(dbPool, companyIds);
+    
+    const formattedCompanies = companies.map(c => 
+      formatCompany(c, reviewsMap[c.id])
+    );
+    
+    return res.json(formattedCompanies);
+  } catch (error) {
+    console.error('Error fetching companies:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// GET /api/companies/search
+const searchCompanies = async (req, res) => {
+  const { location, sublocation } = req.query;
+  if (!location) {
+    return res.status(400).json({ error: 'Location search parameter is required' });
+  }
+  
+  const dbPool = await getPool();
+  try {
+    const [companies] = await dbPool.query('SELECT * FROM companies');
+    const filtered = companies.filter(company => {
+      const locMatch = 
+        company.location.toLowerCase() === location.toLowerCase() ||
+        company.city.toLowerCase() === location.toLowerCase() ||
+        company.state.toLowerCase() === location.toLowerCase();
+        
+      if (locMatch) {
+        if (!sublocation || !sublocation.trim() || company.location.toLowerCase() === sublocation.trim().toLowerCase()) {
+          return true;
+        }
+      }
+      return false;
+    });
+    
+    const companyIds = filtered.map(c => c.id);
+    const reviewsMap = await getReviewsForCompanies(dbPool, companyIds);
+    
+    const formattedCompanies = filtered.map(c => 
+      formatCompany(c, reviewsMap[c.id])
+    );
+    
+    return res.json(formattedCompanies);
+  } catch (error) {
+    console.error('Error searching companies:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// GET /api/companies/contact/:name
+const getContactNumber = async (req, res) => {
+  const { name } = req.params;
+  const dbPool = await getPool();
+  try {
+    const [companies] = await dbPool.query('SELECT contact_number FROM companies WHERE name = ?', [name]);
+    if (companies.length > 0) {
+      return res.send(companies[0].contact_number);
+    }
+    return res.send('Company not found');
+  } catch (error) {
+    console.error('Error getting company contact:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/management/companies
+const addCompany = async (req, res) => {
+  if (!req.user || (req.user.role !== 'COMPANY' && req.user.role !== 'ADMIN')) {
+    return res.status(403).json({ error: 'Access denied. Only registered companies or admins can add companies.' });
+  }
+  
+  const { name, logo, state, city, location, contactNumber, email, password } = req.body;
+  if (!name || !state || !city || !location || !contactNumber) {
+    return res.status(400).json({ error: 'Missing required company fields.' });
+  }
+  
+  const dbPool = await getPool();
+  try {
+    const hashedPass = password ? await bcrypt.hash(password, 10) : null;
+    await dbPool.query(
+      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [name, logo || '', state, city, location, contactNumber, email || null, hashedPass]
+    );
+    return res.json({ message: 'Company added successfully!' });
+  } catch (error) {
+    console.error('Error adding company:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// PUT /api/companies/:id
+const updateCompany = async (req, res) => {
+  if (!req.user || req.user.role !== 'ADMIN') {
+    return res.status(403).json({ error: 'Access denied. Admin role required.' });
+  }
+  
+  const { id } = req.params;
+  const { name, logo, state, city, location, contactNumber, email, password } = req.body;
+  const dbPool = await getPool();
+  try {
+    const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [id]);
+    if (companies.length === 0) {
+      return res.status(400).json({ error: 'Company not found with ID: ' + id });
+    }
+    
+    const company = companies[0];
+    const updateName = name !== undefined ? name : company.name;
+    const updateLogo = logo !== undefined ? logo : company.logo;
+    const updateState = state !== undefined ? state : company.state;
+    const updateCity = city !== undefined ? city : company.city;
+    const updateLoc = location !== undefined ? location : company.location;
+    const updateContact = contactNumber !== undefined ? contactNumber : company.contact_number;
+    const updateEmail = email !== undefined ? email : company.email;
+    
+    let updatePass = company.password;
+    if (password && password.trim() !== '') {
+      updatePass = await bcrypt.hash(password, 10);
+    }
+    
+    await dbPool.query(
+      'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, email = ?, password = ? WHERE id = ?',
+      [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updateEmail, updatePass, id]
+    );
+    
+    const [updated] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [id]);
+    const updatedCompany = updated[0];
+    
+    // Fetch associated reviews
+    const reviewsMap = await getReviewsForCompanies(dbPool, [parseInt(id, 10)]);
+    const formatted = formatCompany(updatedCompany, reviewsMap[id]);
+    
+    return res.json(formatted);
+  } catch (error) {
+    console.error('Error updating company:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/companies/:id/reviews
+const addReview = async (req, res) => {
+  if (!req.user || req.user.role !== 'REVIEWER') {
+    return res.status(401).json({ error: 'You must be logged in as a Reviewer to write reviews.' });
+  }
+  
+  const companyId = parseInt(req.params.id, 10);
+  const { rating, comment, invoiceNumber, uploadedInvoiceName } = req.body;
+  
+  if (rating < 1 || rating > 5) {
+    return res.status(400).json({ error: 'Rating must be between 1 and 5 stars.' });
+  }
+  
+  const dbPool = await getPool();
+  try {
+    const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [companyId]);
+    if (companies.length === 0) {
+      return res.status(400).json({ error: 'Company not found with ID: ' + companyId });
+    }
+    
+    const [existingReviews] = await dbPool.query('SELECT * FROM reviews WHERE company_id = ?', [companyId]);
+    
+    // Trust check: duplicate by reviewer email
+    if (req.user.email) {
+      const emailExists = existingReviews.some(r => r.email && r.email.toLowerCase().trim() === req.user.email.toLowerCase().trim());
+      if (emailExists) {
+        return res.status(400).json({ error: 'You have already reviewed this company with this email address. To ensure genuine ratings, duplicate reviews are not allowed.' });
+      }
+    }
+    
+    // Trust check: duplicate by reviewer id
+    const idExists = existingReviews.some(r => r.reviewer_id === req.user.id);
+    if (idExists) {
+      return res.status(400).json({ error: 'You have already reviewed this company. To ensure genuine ratings, duplicate reviews are not allowed.' });
+    }
+    
+    // Trust check: duplicate by reviewer name
+    const nameExists = existingReviews.some(r => r.reviewer_name.toLowerCase().trim() === req.user.name.toLowerCase().trim());
+    if (nameExists) {
+      return res.status(400).json({ error: 'You have already reviewed this company. To ensure genuine ratings, duplicate reviews are not allowed.' });
+    }
+    
+    // Determine Verification status
+    let verified = false;
+    let status = 'UNVERIFIED';
+    if ((invoiceNumber && invoiceNumber.trim() !== '') || (uploadedInvoiceName && uploadedInvoiceName.trim() !== '')) {
+      verified = true;
+      status = 'VERIFIED';
+    }
+    
+    // Jaccard similarity check
+    if (comment && comment.trim() !== '') {
+      const normComment = comment.toLowerCase().trim();
+      for (const r of existingReviews) {
+        if (r.comment) {
+          const similarity = calculateJaccardSimilarity(normComment, r.comment);
+          if (similarity >= 0.70) {
+            status = 'FLAGGED';
+            verified = false;
+            break;
+          }
+        }
+      }
+    }
+    
+    // Spam keyword check
+    if (comment) {
+      const commentLower = comment.toLowerCase();
+      const spamKeywords = ['earn money', 'free gift', 'click here', 'whatsapp me', 'make cash', 'subscribe'];
+      const hasSpam = spamKeywords.some(kw => commentLower.includes(kw));
+      if (hasSpam) {
+        status = 'FLAGGED';
+        verified = false;
+      }
+    }
+    
+    const timestamp = Date.now();
+    
+    const [result] = await dbPool.query(
+      'INSERT INTO reviews (reviewer_name, rating, comment, timestamp, email, uploaded_invoice_name, invoice_number, flag_count, verified, status, company_id, reviewer_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        req.user.name,
+        rating,
+        comment || '',
+        timestamp,
+        req.user.email,
+        uploadedInvoiceName || null,
+        invoiceNumber || null,
+        0,
+        verified,
+        status,
+        companyId,
+        req.user.id
+      ]
+    );
+    
+    const [inserted] = await dbPool.query('SELECT * FROM reviews WHERE id = ?', [result.insertId]);
+    const r = inserted[0];
+    
+    const savedReview = {
+      id: r.id,
+      reviewerName: r.reviewer_name,
+      rating: r.rating,
+      comment: r.comment,
+      timestamp: typeof r.timestamp === 'string' ? parseInt(r.timestamp, 10) : Number(r.timestamp),
+      email: r.email,
+      uploadedInvoiceName: r.uploaded_invoice_name,
+      invoiceNumber: r.invoice_number,
+      flagCount: r.flag_count,
+      verified: !!r.verified,
+      status: r.status,
+      companyId: r.company_id,
+      reviewerId: r.reviewer_id
+    };
+    
+    return res.json(savedReview);
+  } catch (error) {
+    console.error('Error adding review:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/companies/reviews/:reviewId/flag
+const flagReview = async (req, res) => {
+  const { reviewId } = req.params;
+  const dbPool = await getPool();
+  try {
+    const [reviews] = await dbPool.query('SELECT * FROM reviews WHERE id = ?', [reviewId]);
+    if (reviews.length === 0) {
+      return res.status(400).json({ error: 'Review not found with ID: ' + reviewId });
+    }
+    
+    const review = reviews[0];
+    const newFlagCount = review.flag_count + 1;
+    let newStatus = review.status;
+    let newVerified = !!review.verified;
+    
+    if (newFlagCount >= 3) {
+      newStatus = 'FLAGGED';
+      newVerified = false;
+    }
+    
+    await dbPool.query(
+      'UPDATE reviews SET flag_count = ?, status = ?, verified = ? WHERE id = ?',
+      [newFlagCount, newStatus, newVerified, reviewId]
+    );
+    
+    const [updated] = await dbPool.query('SELECT * FROM reviews WHERE id = ?', [reviewId]);
+    const r = updated[0];
+    
+    const updatedReview = {
+      id: r.id,
+      reviewerName: r.reviewer_name,
+      rating: r.rating,
+      comment: r.comment,
+      timestamp: typeof r.timestamp === 'string' ? parseInt(r.timestamp, 10) : Number(r.timestamp),
+      email: r.email,
+      uploadedInvoiceName: r.uploaded_invoice_name,
+      invoiceNumber: r.invoice_number,
+      flagCount: r.flag_count,
+      verified: !!r.verified,
+      status: r.status,
+      companyId: r.company_id,
+      reviewerId: r.reviewer_id
+    };
+    
+    return res.json(updatedReview);
+  } catch (error) {
+    console.error('Error flagging review:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/companies/reviews/:reviewId/verify
+const verifyReview = async (req, res) => {
+  if (!req.user || req.user.role !== 'ADMIN') {
+    return res.status(403).json({ error: 'Access denied. Admin role required.' });
+  }
+  
+  const { reviewId } = req.params;
+  const dbPool = await getPool();
+  try {
+    const [reviews] = await dbPool.query('SELECT * FROM reviews WHERE id = ?', [reviewId]);
+    if (reviews.length === 0) {
+      return res.status(400).json({ error: 'Review not found with ID: ' + reviewId });
+    }
+    
+    await dbPool.query(
+      'UPDATE reviews SET verified = true, status = "VERIFIED" WHERE id = ?',
+      [reviewId]
+    );
+    
+    const [updated] = await dbPool.query('SELECT * FROM reviews WHERE id = ?', [reviewId]);
+    const r = updated[0];
+    
+    const updatedReview = {
+      id: r.id,
+      reviewerName: r.reviewer_name,
+      rating: r.rating,
+      comment: r.comment,
+      timestamp: typeof r.timestamp === 'string' ? parseInt(r.timestamp, 10) : Number(r.timestamp),
+      email: r.email,
+      uploadedInvoiceName: r.uploaded_invoice_name,
+      invoiceNumber: r.invoice_number,
+      flagCount: r.flag_count,
+      verified: !!r.verified,
+      status: r.status,
+      companyId: r.company_id,
+      reviewerId: r.reviewer_id
+    };
+    
+    return res.json(updatedReview);
+  } catch (error) {
+    console.error('Error verifying review:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// DELETE /api/companies/reviews/:reviewId
+const deleteReview = async (req, res) => {
+  if (!req.user || req.user.role !== 'ADMIN') {
+    return res.status(403).json({ error: 'Access denied. Admin role required.' });
+  }
+  
+  const { reviewId } = req.params;
+  const dbPool = await getPool();
+  try {
+    const [reviews] = await dbPool.query('SELECT * FROM reviews WHERE id = ?', [reviewId]);
+    if (reviews.length === 0) {
+      return res.status(400).json({ error: 'Review not found with ID: ' + reviewId });
+    }
+    
+    await dbPool.query('DELETE FROM reviews WHERE id = ?', [reviewId]);
+    return res.json({ message: 'Review deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting review:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// PUT /api/companies/reviews/:reviewId
+const updateReview = async (req, res) => {
+  if (!req.user || req.user.role !== 'ADMIN') {
+    return res.status(403).json({ error: 'Access denied. Admin role required.' });
+  }
+  
+  const { reviewId } = req.params;
+  const { rating, comment, verified, status } = req.body;
+  
+  const ratingInt = parseInt(rating, 10);
+  if (ratingInt < 1 || ratingInt > 5) {
+    return res.status(400).json({ error: 'Rating must be between 1 and 5 stars.' });
+  }
+  
+  const dbPool = await getPool();
+  try {
+    const [reviews] = await dbPool.query('SELECT * FROM reviews WHERE id = ?', [reviewId]);
+    if (reviews.length === 0) {
+      return res.status(400).json({ error: 'Review not found with ID: ' + reviewId });
+    }
+    
+    const dbVerified = verified === true || verified === 'true';
+    
+    await dbPool.query(
+      'UPDATE reviews SET rating = ?, comment = ?, verified = ?, status = ? WHERE id = ?',
+      [ratingInt, comment || '', dbVerified, status, reviewId]
+    );
+    
+    const [updated] = await dbPool.query('SELECT * FROM reviews WHERE id = ?', [reviewId]);
+    const r = updated[0];
+    
+    const updatedReview = {
+      id: r.id,
+      reviewerName: r.reviewer_name,
+      rating: r.rating,
+      comment: r.comment,
+      timestamp: typeof r.timestamp === 'string' ? parseInt(r.timestamp, 10) : Number(r.timestamp),
+      email: r.email,
+      uploadedInvoiceName: r.uploaded_invoice_name,
+      invoiceNumber: r.invoice_number,
+      flagCount: r.flag_count,
+      verified: !!r.verified,
+      status: r.status,
+      companyId: r.company_id,
+      reviewerId: r.reviewer_id
+    };
+    
+    return res.json(updatedReview);
+  } catch (error) {
+    console.error('Error updating review:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+module.exports = {
+  getAllCompanies,
+  searchCompanies,
+  getContactNumber,
+  addCompany,
+  updateCompany,
+  addReview,
+  flagReview,
+  verifyReview,
+  deleteReview,
+  updateReview,
+};

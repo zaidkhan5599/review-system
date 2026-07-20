@@ -1,0 +1,259 @@
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const { getPool } = require('../config/db');
+require('dotenv').config();
+
+const EMAIL_PATTERN = /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+const MOBILE_PATTERN = /^[0-9]{10}$/;
+
+const generateToken = (payload) => {
+  const secret = process.env.JWT_SECRET || '9a4f2c8d3b7a1e5f8c6b2d4e7a9f0c2d3b4a5e6f7c8b9d0e1a2f3c4b5d6e7f8a';
+  const expiration = parseInt(process.env.JWT_EXPIRATION || '86400000', 10);
+  return jwt.sign(payload, secret, { expiresIn: expiration / 1000 });
+};
+
+const verifyPassword = async (rawPassword, hashedPassword) => {
+  if (!rawPassword || !hashedPassword) return false;
+  // If stored password looks like BCrypt ($2a$, $2b$, or $2y$)
+  if (hashedPassword.startsWith('$2a$') || hashedPassword.startsWith('$2b$') || hashedPassword.startsWith('$2y$')) {
+    return await bcrypt.compare(rawPassword, hashedPassword);
+  }
+  // Fallback to plain-text
+  return rawPassword === hashedPassword;
+};
+
+// POST /api/auth/login
+const login = async (req, res) => {
+  const { identifier, password } = req.body;
+  if (!identifier || !identifier.trim() || !password || !password.trim()) {
+    return res.status(400).json({ error: 'Email/Mobile and Password are required.' });
+  }
+
+  const trimmedIdentifier = identifier.trim();
+
+  // 1. Check Hardcoded Admin
+  if (trimmedIdentifier.toLowerCase() === 'admin@genuinereviews.com' || trimmedIdentifier === '9999999999') {
+    if (password === 'adminpassword') {
+      const payload = {
+        id: 0,
+        role: 'ADMIN',
+        name: 'Administrator',
+        email: 'admin@genuinereviews.com',
+        mobileNumber: '9999999999'
+      };
+      const token = generateToken(payload);
+      return res.json({ ...payload, token });
+    } else {
+      return res.status(401).json({ error: 'Invalid email/mobile number or password.' });
+    }
+  }
+
+  const dbPool = await getPool();
+
+  try {
+    // 2. Check Reviewers Table (query using snake_case column: mobile_number)
+    const [reviewers] = await dbPool.query(
+      'SELECT * FROM reviewers WHERE email = ? OR mobile_number = ?',
+      [trimmedIdentifier, trimmedIdentifier]
+    );
+
+    if (reviewers.length > 0) {
+      const reviewer = reviewers[0];
+      const isMatch = await verifyPassword(password, reviewer.password);
+      if (isMatch) {
+        const payload = {
+          id: reviewer.id,
+          role: 'REVIEWER',
+          name: reviewer.name,
+          email: reviewer.email,
+          mobileNumber: reviewer.mobile_number
+        };
+        const token = generateToken(payload);
+        return res.json({ ...payload, token });
+      }
+    }
+
+    // 3. Check Companies Table (query using snake_case column: contact_number)
+    const [companies] = await dbPool.query(
+      'SELECT * FROM companies WHERE email = ? OR contact_number = ?',
+      [trimmedIdentifier, trimmedIdentifier]
+    );
+
+    if (companies.length > 0) {
+      const company = companies[0];
+      const isMatch = await verifyPassword(password, company.password);
+      if (isMatch) {
+        const payload = {
+          id: company.id,
+          role: 'COMPANY',
+          name: company.name,
+          email: company.email,
+          mobileNumber: company.contact_number // Map contact_number to mobileNumber
+        };
+        const token = generateToken(payload);
+        return res.json({ ...payload, token });
+      }
+    }
+
+    return res.status(401).json({ error: 'Invalid email/mobile number or password.' });
+  } catch (error) {
+    console.error('Login error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/auth/logout
+const logout = (req, res) => {
+  return res.json({ message: 'Logged out successfully' });
+};
+
+// GET /api/auth/me
+const me = (req, res) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+  // Return user info, omitting token
+  return res.json({
+    role: req.user.role,
+    id: req.user.id,
+    name: req.user.name,
+    email: req.user.email,
+    mobileNumber: req.user.mobileNumber,
+    token: null
+  });
+};
+
+// POST /api/auth/register/reviewer
+const registerReviewer = async (req, res) => {
+  const { name, email, mobileNumber, password } = req.body;
+
+  if (!name || !name.trim() || !email || !email.trim() || !mobileNumber || !mobileNumber.trim() || !password) {
+    return res.status(400).json({ error: 'All fields are required.' });
+  }
+
+  const trimmedEmail = email.trim();
+  const trimmedMobile = mobileNumber.trim();
+  const trimmedName = name.trim();
+
+  if (!EMAIL_PATTERN.test(trimmedEmail)) {
+    return res.status(400).json({ error: 'Please provide a valid email address.' });
+  }
+  if (!MOBILE_PATTERN.test(trimmedMobile)) {
+    return res.status(400).json({ error: 'Mobile number must be exactly 10 digits.' });
+  }
+  if (password.length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+  }
+
+  const dbPool = await getPool();
+
+  try {
+    // Unique email check across both tables
+    const [revByEmail] = await dbPool.query('SELECT id FROM reviewers WHERE email = ?', [trimmedEmail]);
+    const [compByEmail] = await dbPool.query('SELECT id FROM companies WHERE email = ?', [trimmedEmail]);
+    if (revByEmail.length > 0 || compByEmail.length > 0) {
+      return res.status(400).json({ error: 'Email is already registered.' });
+    }
+
+    // Unique mobile check across both tables (using mobile_number / contact_number)
+    const [revByMobile] = await dbPool.query('SELECT id FROM reviewers WHERE mobile_number = ?', [trimmedMobile]);
+    const [compByMobile] = await dbPool.query('SELECT id FROM companies WHERE contact_number = ?', [trimmedMobile]);
+    if (revByMobile.length > 0 || compByMobile.length > 0) {
+      return res.status(400).json({ error: 'Mobile number is already registered.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await dbPool.query(
+      'INSERT INTO reviewers (name, email, mobile_number, password) VALUES (?, ?, ?, ?)',
+      [trimmedName, trimmedEmail.toLowerCase(), trimmedMobile, hashedPassword]
+    );
+
+    return res.json({ message: 'Reviewer registered successfully!' });
+  } catch (error) {
+    console.error('Register reviewer error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/auth/register/company
+const registerCompany = async (req, res) => {
+  const { name, logo, state, city, location, contactNumber, email, password } = req.body;
+
+  if (
+    !name || !name.trim() ||
+    !state || !state.trim() ||
+    !city || !city.trim() ||
+    !location || !location.trim() ||
+    !contactNumber || !contactNumber.trim() ||
+    !email || !email.trim() ||
+    !password
+  ) {
+    return res.status(400).json({ error: 'All fields are required.' });
+  }
+
+  const trimmedEmail = email.trim();
+  const trimmedContact = contactNumber.trim();
+  const trimmedName = name.trim();
+  const trimmedLogo = logo ? logo.trim() : '';
+
+  if (!EMAIL_PATTERN.test(trimmedEmail)) {
+    return res.status(400).json({ error: 'Please provide a valid email address.' });
+  }
+
+  const digitsOnly = trimmedContact.replace(/[^0-9]/g, '');
+  if (digitsOnly.length < 10) {
+    return res.status(400).json({ error: 'Contact number must contain at least 10 digits.' });
+  }
+
+  if (password.length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+  }
+
+  const dbPool = await getPool();
+
+  try {
+    // Unique email check across both tables
+    const [revByEmail] = await dbPool.query('SELECT id FROM reviewers WHERE email = ?', [trimmedEmail]);
+    const [compByEmail] = await dbPool.query('SELECT id FROM companies WHERE email = ?', [trimmedEmail]);
+    if (revByEmail.length > 0 || compByEmail.length > 0) {
+      return res.status(400).json({ error: 'Email is already registered.' });
+    }
+
+    // Unique mobile check across both tables (using mobile_number / contact_number)
+    const [revByMobile] = await dbPool.query('SELECT id FROM reviewers WHERE mobile_number = ?', [trimmedContact]);
+    const [compByMobile] = await dbPool.query('SELECT id FROM companies WHERE contact_number = ?', [trimmedContact]);
+    if (revByMobile.length > 0 || compByMobile.length > 0) {
+      return res.status(400).json({ error: 'Contact number is already registered.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await dbPool.query(
+      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        trimmedName,
+        trimmedLogo,
+        state.trim(),
+        city.trim(),
+        location.trim(),
+        trimmedContact,
+        trimmedEmail.toLowerCase(),
+        hashedPassword
+      ]
+    );
+
+    return res.json({ message: 'Company registered successfully!' });
+  } catch (error) {
+    console.error('Register company error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+module.exports = {
+  login,
+  logout,
+  me,
+  registerReviewer,
+  registerCompany
+};
