@@ -22,9 +22,10 @@ const calculateJaccardSimilarity = (s1, s2) => {
 const getReviewsForCompanies = async (dbPool, companyIds) => {
   if (companyIds.length === 0) return {};
   
+  const placeholders = companyIds.map(() => '?').join(', ');
   const [reviews] = await dbPool.query(
-    'SELECT * FROM reviews WHERE company_id IN (?) ORDER BY timestamp DESC',
-    [companyIds]
+    `SELECT * FROM reviews WHERE company_id IN (${placeholders}) ORDER BY timestamp DESC`,
+    companyIds
   );
   
   const mapping = {};
