@@ -8,14 +8,30 @@ let dbAdapter;
 async function getPool() {
   if (dbAdapter) return dbAdapter;
 
-  const postgresUrl = process.env.SUPABASE_DATABASE_URL || process.env.SUPABASE_DB_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
+  const postgresUrl = process.env.REVIEW_SYSTEM_POSTGRES_URL || process.env.SUPABASE_DATABASE_URL || process.env.SUPABASE_DB_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
+  const postgresHost = process.env.REVIEW_SYSTEM_POSTGRES_HOST || process.env.POSTGRES_HOST;
 
-  if (postgresUrl) {
-    console.log('Connecting to Supabase / Vercel Postgres database...');
-    const pgPool = new PgPool({
+  if (postgresUrl || postgresHost) {
+    console.log('Connecting to PostgreSQL / Supabase database...');
+    const pgConfig = postgresUrl ? {
       connectionString: postgresUrl,
-      ssl: { rejectUnauthorized: false }
-    });
+      ssl: { rejectUnauthorized: false },
+      connectionTimeoutMillis: 10000,
+      idleTimeoutMillis: 30000,
+      max: process.env.VERCEL ? 2 : 10,
+    } : {
+      host: postgresHost,
+      user: process.env.REVIEW_SYSTEM_POSTGRES_USER || process.env.POSTGRES_USER || 'postgres',
+      password: process.env.REVIEW_SYSTEM_POSTGRES_PASSWORD || process.env.POSTGRES_PASSWORD,
+      database: process.env.REVIEW_SYSTEM_POSTGRES_DATABASE || process.env.POSTGRES_DATABASE || 'postgres',
+      port: parseInt(process.env.REVIEW_SYSTEM_POSTGRES_PORT || process.env.POSTGRES_PORT || '6543', 10),
+      ssl: { rejectUnauthorized: false },
+      connectionTimeoutMillis: 10000,
+      idleTimeoutMillis: 30000,
+      max: process.env.VERCEL ? 2 : 10,
+    };
+
+    const pgPool = new PgPool(pgConfig);
 
     dbAdapter = {
       isPg: true,
@@ -51,7 +67,7 @@ async function getPool() {
         password: process.env.DB_PASSWORD || 'admin',
       });
 
-      await tempConnection.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'review_system_database'}\``);
+      await tempConnection.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'postgres'}\``);
       await tempConnection.end();
     } catch (err) {
       console.warn('MySQL database creation check warning:', err.message);
@@ -61,7 +77,7 @@ async function getPool() {
       host: process.env.DB_HOST || 'localhost',
       user: process.env.DB_USER || 'root',
       password: process.env.DB_PASSWORD || 'admin',
-      database: process.env.DB_NAME || 'review_system_database',
+      database: process.env.DB_NAME || 'postgres',
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0
