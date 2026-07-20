@@ -8,10 +8,10 @@ let dbAdapter;
 async function getPool() {
   if (dbAdapter) return dbAdapter;
 
-  const postgresUrl = process.env.POSTGRES_URL || process.env.DATABASE_URL;
+  const postgresUrl = process.env.SUPABASE_DATABASE_URL || process.env.SUPABASE_DB_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
 
   if (postgresUrl) {
-    console.log('Connecting to Vercel Postgres / PostgreSQL...');
+    console.log('Connecting to Supabase / Vercel Postgres database...');
     const pgPool = new PgPool({
       connectionString: postgresUrl,
       ssl: { rejectUnauthorized: false }
@@ -51,7 +51,7 @@ async function getPool() {
         password: process.env.DB_PASSWORD || 'admin',
       });
 
-      await tempConnection.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'interior_design_db'}\``);
+      await tempConnection.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'review_system_database'}\``);
       await tempConnection.end();
     } catch (err) {
       console.warn('MySQL database creation check warning:', err.message);
@@ -61,7 +61,7 @@ async function getPool() {
       host: process.env.DB_HOST || 'localhost',
       user: process.env.DB_USER || 'root',
       password: process.env.DB_PASSWORD || 'admin',
-      database: process.env.DB_NAME || 'interior_design_db',
+      database: process.env.DB_NAME || 'review_system_database',
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0
