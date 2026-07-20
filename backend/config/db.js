@@ -13,8 +13,14 @@ async function getPool() {
 
   if (postgresUrl || postgresHost) {
     console.log('Connecting to PostgreSQL / Supabase database...');
-    const pgConfig = postgresUrl ? {
-      connectionString: postgresUrl,
+    
+    let cleanUrl = postgresUrl;
+    if (cleanUrl && !cleanUrl.includes('uselibpqcompat=')) {
+      cleanUrl += (cleanUrl.includes('?') ? '&' : '?') + 'uselibpqcompat=true';
+    }
+
+    const pgConfig = cleanUrl ? {
+      connectionString: cleanUrl,
       ssl: { rejectUnauthorized: false },
       connectionTimeoutMillis: 10000,
       idleTimeoutMillis: 30000,
