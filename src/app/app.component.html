@@ -90,6 +90,13 @@
               <span style="font-size: 0.85rem; font-weight: 600;">{{ user.name }}</span>
               <span class="user-badge" style="width: fit-content; margin-top: 0.15rem;">{{ user.role }}</span>
             </div>
+            <!-- Admin Only Manage Reviewers Action Button -->
+            <button *ngIf="user.role === 'ADMIN'" 
+                    class="btn btn-secondary" 
+                    style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px; border-color: rgba(99, 102, 241, 0.4); color: var(--primary-accent); background: rgba(99, 102, 241, 0.08);" 
+                    (click)="openAdminReviewersModal()">
+              <i class="fa-solid fa-users-gear"></i> Manage Reviewers
+            </button>
             <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px;" (click)="logout()">
               <i class="fa-solid fa-right-from-bracket"></i> Log Out
             </button>
@@ -462,6 +469,11 @@
                        [review]="activeReviewForEdit"
                        (close)="closeAdminEditReview()"
                        (success)="fetchCompanies()"></app-review-edit-modal>
+
+<!-- 7. ADMIN EDIT REVIEWERS MODAL -->
+<app-admin-reviewers-modal *ngIf="isAdminReviewersModalOpen"
+                           (close)="closeAdminReviewersModal()"
+                           (updated)="onReviewersUpdated($event)"></app-admin-reviewers-modal>
 
 
 <!-- ============================================== -->

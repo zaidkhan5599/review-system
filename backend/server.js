@@ -6,6 +6,7 @@ require('dotenv').config();
 
 const authRoutes = require('./routes/authRoutes');
 const companyRoutes = require('./routes/companyRoutes');
+const reviewerRoutes = require('./routes/reviewerRoutes');
 const companyController = require('./controllers/companyController');
 const { authMiddleware } = require('./middleware/auth');
 
@@ -44,6 +45,7 @@ app.use(express.static(path.join(__dirname, '../dist/frontend/browser')));
 // Mount API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/companies', companyRoutes);
+app.use('/api/reviewers', reviewerRoutes);
 
 // Management endpoints matching Spring Boot
 app.post('/api/management/companies', authMiddleware, companyController.addCompany);

@@ -6,6 +6,7 @@ import { CompanyService, InteriorDesignCompany, Review } from './services/compan
 import { AuthModalComponent } from './components/auth-modal.component';
 import { CompanyEditModalComponent } from './components/company-edit-modal.component';
 import { ReviewEditModalComponent } from './components/review-edit-modal.component';
+import { AdminReviewersModalComponent } from './components/admin-reviewers-modal.component';
 
 interface StateNode {
   name: string;
@@ -38,7 +39,8 @@ interface Toast {
     FormsModule,
     AuthModalComponent,
     CompanyEditModalComponent,
-    ReviewEditModalComponent
+    ReviewEditModalComponent,
+    AdminReviewersModalComponent
   ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
@@ -62,6 +64,7 @@ export class AppComponent implements OnInit {
   isOtpModalOpen = false;
   isEditCompanyModalOpen = false;
   isEditReviewModalOpen = false;
+  isAdminReviewersModalOpen = false;
 
   // Active items in modal
   activeCompany: InteriorDesignCompany | null = null;
@@ -439,6 +442,22 @@ export class AppComponent implements OnInit {
   closeAdminEditReview() {
     this.isEditReviewModalOpen = false;
     this.activeReviewForEdit = null;
+  }
+
+  openAdminReviewersModal() {
+    if (this.currentUser()?.role !== 'ADMIN') {
+      this.showToast('Access denied. Admin role required.', 'error');
+      return;
+    }
+    this.isAdminReviewersModalOpen = true;
+  }
+
+  closeAdminReviewersModal() {
+    this.isAdminReviewersModalOpen = false;
+  }
+
+  onReviewersUpdated(message: string) {
+    this.showToast(message, 'success');
   }
 
 
