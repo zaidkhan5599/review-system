@@ -244,6 +244,12 @@ const registerCompany = async (req, res) => {
     );
 
     return res.json({ message: 'Company registered successfully!' });
+  } catch (error) {
+    console.error('Register company error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 // PUT /api/auth/profile
 const updateProfile = async (req, res) => {
   if (!req.user) {
