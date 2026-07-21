@@ -244,8 +244,104 @@ const registerCompany = async (req, res) => {
     );
 
     return res.json({ message: 'Company registered successfully!' });
+// PUT /api/auth/profile
+const updateProfile = async (req, res) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+
+  const { name, mobileNumber, password } = req.body;
+  const dbPool = await getPool();
+
+  try {
+    if (req.user.role === 'REVIEWER') {
+      const [reviewers] = await dbPool.query('SELECT * FROM reviewers WHERE id = ?', [req.user.id]);
+      if (reviewers.length === 0) {
+        return res.status(404).json({ error: 'Reviewer not found.' });
+      }
+
+      const reviewer = reviewers[0];
+      const updateName = name && name.trim() ? name.trim() : reviewer.name;
+      const updateMobile = mobileNumber && mobileNumber.trim() ? mobileNumber.trim() : reviewer.mobile_number;
+
+      if (!MOBILE_PATTERN.test(updateMobile)) {
+        return res.status(400).json({ error: 'Mobile number must be exactly 10 digits.' });
+      }
+
+      if (updateMobile !== reviewer.mobile_number) {
+        const [revByMobile] = await dbPool.query('SELECT id FROM reviewers WHERE mobile_number = ? AND id != ?', [updateMobile, req.user.id]);
+        const [compByMobile] = await dbPool.query('SELECT id FROM companies WHERE contact_number = ?', [updateMobile]);
+        if (revByMobile.length > 0 || compByMobile.length > 0) {
+          return res.status(400).json({ error: 'Mobile number is already registered by another account.' });
+        }
+      }
+
+      let updatePass = reviewer.password;
+      if (password && password.trim()) {
+        if (password.length < 6) {
+          return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+        }
+        updatePass = await bcrypt.hash(password.trim(), 10);
+      }
+
+      // Email is strictly non-editable (remains reviewer.email)
+      await dbPool.query(
+        'UPDATE reviewers SET name = ?, mobile_number = ?, password = ? WHERE id = ?',
+        [updateName, updateMobile, updatePass, req.user.id]
+      );
+
+      const payload = {
+        id: req.user.id,
+        role: 'REVIEWER',
+        name: updateName,
+        email: reviewer.email,
+        mobileNumber: updateMobile
+      };
+      const token = generateToken(payload);
+      return res.json({ ...payload, token, message: 'Profile updated successfully!' });
+    } else if (req.user.role === 'COMPANY') {
+      const { logo, state, city, location, contactNumber } = req.body;
+      const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [req.user.id]);
+      if (companies.length === 0) {
+        return res.status(404).json({ error: 'Company not found.' });
+      }
+
+      const company = companies[0];
+      const updateName = name && name.trim() ? name.trim() : company.name;
+      const updateLogo = logo !== undefined ? logo : company.logo;
+      const updateState = state && state.trim() ? state.trim() : company.state;
+      const updateCity = city && city.trim() ? city.trim() : company.city;
+      const updateLoc = location && location.trim() ? location.trim() : company.location;
+      const updateContact = (contactNumber || mobileNumber) ? (contactNumber || mobileNumber).trim() : company.contact_number;
+
+      let updatePass = company.password;
+      if (password && password.trim()) {
+        if (password.length < 6) {
+          return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+        }
+        updatePass = await bcrypt.hash(password.trim(), 10);
+      }
+
+      // Email is strictly non-editable (remains company.email)
+      await dbPool.query(
+        'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, password = ? WHERE id = ?',
+        [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updatePass, req.user.id]
+      );
+
+      const payload = {
+        id: req.user.id,
+        role: 'COMPANY',
+        name: updateName,
+        email: company.email,
+        mobileNumber: updateContact
+      };
+      const token = generateToken(payload);
+      return res.json({ ...payload, token, message: 'Profile updated successfully!' });
+    } else {
+      return res.status(400).json({ error: 'Invalid user role for self profile update.' });
+    }
   } catch (error) {
-    console.error('Register company error:', error);
+    console.error('Error updating profile:', error);
     return res.status(500).json({ error: 'Internal server error' });
   }
 };
@@ -255,5 +351,6 @@ module.exports = {
   logout,
   me,
   registerReviewer,
-  registerCompany
+  registerCompany,
+  updateProfile
 };

@@ -68,4 +68,15 @@ export class AuthService {
       })
     );
   }
+
+  updateProfile(data: any): Observable<User> {
+    return this.http.put<User>(`${this.apiUrl}/profile`, data, this.options).pipe(
+      tap(user => {
+        if (user && user.token) {
+          localStorage.setItem('token', user.token);
+        }
+        this.currentUser.set(user);
+      })
+    );
+  }
 }

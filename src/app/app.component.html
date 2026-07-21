@@ -1,6 +1,14 @@
 <div class="app-container">
+  <!-- Floating Sidebar Toggle Arrow Button -->
+  <button class="sidebar-toggle-btn" 
+          [class.collapsed]="isSidebarCollapsed" 
+          (click)="toggleSidebar()" 
+          [attr.title]="isSidebarCollapsed ? 'Expand Location Explorer' : 'Collapse Location Explorer'">
+    <i class="fa-solid" [class.fa-chevron-left]="!isSidebarCollapsed" [class.fa-chevron-right]="isSidebarCollapsed"></i>
+  </button>
+
   <!-- SIDEBAR: Location Tree -->
-  <aside>
+  <aside [class.collapsed]="isSidebarCollapsed">
     <div class="logo-area">
       <div class="logo-icon">
         <i class="fa-solid fa-compass-drafting"></i>
@@ -96,6 +104,13 @@
                     style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px; border-color: rgba(99, 102, 241, 0.4); color: var(--primary-accent); background: rgba(99, 102, 241, 0.08);" 
                     (click)="openAdminReviewersModal()">
               <i class="fa-solid fa-users-gear"></i> Manage Reviewers
+            </button>
+            <!-- Reviewer & Company Edit Profile Button -->
+            <button *ngIf="user.role === 'REVIEWER' || user.role === 'COMPANY'" 
+                    class="btn btn-secondary" 
+                    style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px; border-color: rgba(99, 102, 241, 0.4); color: var(--primary-accent); background: rgba(99, 102, 241, 0.08);" 
+                    (click)="openProfileModal()">
+              <i class="fa-solid fa-user-pen"></i> Edit Profile
             </button>
             <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px;" (click)="logout()">
               <i class="fa-solid fa-right-from-bracket"></i> Log Out
@@ -474,6 +489,11 @@
 <app-admin-reviewers-modal *ngIf="isAdminReviewersModalOpen"
                            (close)="closeAdminReviewersModal()"
                            (updated)="onReviewersUpdated($event)"></app-admin-reviewers-modal>
+
+<!-- 8. USER PROFILE EDIT MODAL -->
+<app-user-profile-modal *ngIf="isProfileModalOpen"
+                        (close)="closeProfileModal()"
+                        (success)="onProfileUpdated($event)"></app-user-profile-modal>
 
 
 <!-- ============================================== -->

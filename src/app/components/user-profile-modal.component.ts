@@ -1,0 +1,283 @@
+import { Component, EventEmitter, OnInit, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { AuthService, User } from '../services/auth.service';
+import { CompanyService, InteriorDesignCompany } from '../services/company.service';
+
+@Component({
+  selector: 'app-user-profile-modal',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  template: `
+    <div class="modal-backdrop" (click)="onBackdropClick($event)">
+      <div class="modal-content" style="max-width: 540px;">
+        <div class="modal-header">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fa-solid fa-id-card" style="color: var(--primary-accent); font-size: 1.25rem;"></i>
+            <h3 style="margin: 0;">Edit My Profile</h3>
+          </div>
+          <button class="close-btn" (click)="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <form (submit)="onSave($event)" style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+          <div class="modal-body">
+            
+            <!-- REVIEWER PROFILE FORM -->
+            <ng-container *ngIf="user?.role === 'REVIEWER'">
+              <div class="form-group">
+                <label for="prof-rev-name">Full Name *</label>
+                <input type="text" id="prof-rev-name" name="name" [(ngModel)]="reviewerForm.name" required>
+              </div>
+
+              <div class="form-group">
+                <label for="prof-rev-email">
+                  Email Address <i class="fa-solid fa-lock" style="color: #ef4444; margin-left: 0.25rem;" title="Email is locked and cannot be edited"></i>
+                </label>
+                <div style="position: relative;">
+                  <input type="email" id="prof-rev-email" name="email" [value]="reviewerForm.email" disabled style="background: rgba(255, 255, 255, 0.03); color: var(--text-secondary); cursor: not-allowed; border-color: rgba(255, 255, 255, 0.1);">
+                  <span style="position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); font-size: 0.75rem; color: #ef4444; font-weight: 500;">
+                    <i class="fa-solid fa-lock"></i> Locked
+                  </span>
+                </div>
+                <small style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.25rem; display: block;">
+                  Email address is locked to maintain account security.
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label for="prof-rev-mobile">Mobile Number (10 digits) *</label>
+                <input type="text" id="prof-rev-mobile" name="mobileNumber" [(ngModel)]="reviewerForm.mobileNumber" required>
+              </div>
+
+              <div class="form-group">
+                <label for="prof-rev-pwd">Change Password (Leave blank to keep current)</label>
+                <input type="password" id="prof-rev-pwd" name="password" [(ngModel)]="reviewerForm.password" placeholder="••••••••">
+              </div>
+            </ng-container>
+
+            <!-- COMPANY PROFILE FORM -->
+            <ng-container *ngIf="user?.role === 'COMPANY'">
+              <div class="form-group">
+                <label for="prof-comp-name">Company Name *</label>
+                <input type="text" id="prof-comp-name" name="name" [(ngModel)]="companyForm.name" required>
+              </div>
+
+              <div class="form-group">
+                <label for="prof-comp-logo">Company Logo</label>
+                <div class="file-upload-wrapper" style="border: 1px dashed var(--card-border); padding: 0.75rem; border-radius: 8px; text-align: center; cursor: pointer; background: rgba(255,255,255,0.01); position: relative;">
+                  <i class="fa-solid fa-image" style="font-size: 1.25rem; color: var(--text-secondary); margin-bottom: 0.25rem;"></i>
+                  <p style="font-size: 0.75rem; color: var(--text-secondary);">Click to upload new logo image</p>
+                  <input type="file" id="prof-comp-logo" accept="image/*" (change)="onLogoSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
+                  
+                  <div *ngIf="companyForm.logo" style="margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                    <img [src]="companyForm.logo" style="width: 40px; height: 40px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-border);">
+                    <span style="font-size: 0.75rem; font-weight: 600; color: var(--success-color);">Logo uploaded!</span>
+                    <button type="button" class="close-btn" style="display: inline-flex; width: 16px; height: 16px; font-size: 0.65rem; background: rgba(255,255,255,0.1);" (click)="removeLogo(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="prof-comp-email">
+                  Registered Email <i class="fa-solid fa-lock" style="color: #ef4444; margin-left: 0.25rem;" title="Email is locked and cannot be edited"></i>
+                </label>
+                <div style="position: relative;">
+                  <input type="email" id="prof-comp-email" name="email" [value]="companyForm.email" disabled style="background: rgba(255, 255, 255, 0.03); color: var(--text-secondary); cursor: not-allowed; border-color: rgba(255, 255, 255, 0.1);">
+                  <span style="position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); font-size: 0.75rem; color: #ef4444; font-weight: 500;">
+                    <i class="fa-solid fa-lock"></i> Locked
+                  </span>
+                </div>
+                <small style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.25rem; display: block;">
+                  Email address is locked to maintain company identity.
+                </small>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prof-comp-state">State *</label>
+                  <input type="text" id="prof-comp-state" name="state" [(ngModel)]="companyForm.state" required>
+                </div>
+                <div class="form-group">
+                  <label for="prof-comp-city">City *</label>
+                  <input type="text" id="prof-comp-city" name="city" [(ngModel)]="companyForm.city" required>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prof-comp-loc">Location / Area *</label>
+                  <input type="text" id="prof-comp-loc" name="location" [(ngModel)]="companyForm.location" required>
+                </div>
+                <div class="form-group">
+                  <label for="prof-comp-contact">Contact Number *</label>
+                  <input type="text" id="prof-comp-contact" name="contactNumber" [(ngModel)]="companyForm.contactNumber" required>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="prof-comp-pwd">Change Password (Leave blank to keep current)</label>
+                <input type="password" id="prof-comp-pwd" name="password" [(ngModel)]="companyForm.password" placeholder="••••••••">
+              </div>
+            </ng-container>
+
+            <div *ngIf="errorMessage" class="form-warning">
+              <i class="fa-solid fa-circle-exclamation"></i> {{ errorMessage }}
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
+              <i class="fa-solid fa-check" *ngIf="!isSubmitting"></i>
+              <i class="fa-solid fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+              Save Profile Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `
+})
+export class UserProfileModalComponent implements OnInit {
+  @Output() close = new EventEmitter<void>();
+  @Output() success = new EventEmitter<string>();
+
+  user: User | null = null;
+  isSubmitting = false;
+  errorMessage = '';
+
+  reviewerForm = {
+    name: '',
+    email: '',
+    mobileNumber: '',
+    password: ''
+  };
+
+  companyForm = {
+    id: 0,
+    name: '',
+    logo: '',
+    state: '',
+    city: '',
+    location: '',
+    contactNumber: '',
+    email: '',
+    password: ''
+  };
+
+  constructor(
+    private authService: AuthService,
+    private companyService: CompanyService
+  ) {}
+
+  ngOnInit() {
+    this.user = this.authService.currentUser();
+    if (this.user) {
+      if (this.user.role === 'REVIEWER') {
+        this.reviewerForm = {
+          name: this.user.name || '',
+          email: this.user.email || '',
+          mobileNumber: this.user.mobileNumber || '',
+          password: ''
+        };
+      } else if (this.user.role === 'COMPANY') {
+        this.loadCompanyDetails();
+      }
+    }
+  }
+
+  loadCompanyDetails() {
+    if (!this.user) return;
+    this.companyService.getAllCompanies().subscribe({
+      next: (companies) => {
+        const found = companies.find(c => c.id === this.user!.id || c.email?.toLowerCase() === this.user!.email?.toLowerCase());
+        if (found) {
+          this.companyForm = {
+            id: found.id || 0,
+            name: found.name || '',
+            logo: found.logo || '',
+            state: found.state || '',
+            city: found.city || '',
+            location: found.location || '',
+            contactNumber: found.contactNumber || '',
+            email: found.email || this.user!.email || '',
+            password: ''
+          };
+        } else {
+          this.companyForm.email = this.user!.email || '';
+          this.companyForm.name = this.user!.name || '';
+          this.companyForm.contactNumber = this.user!.mobileNumber || '';
+        }
+      }
+    });
+  }
+
+  closeModal() {
+    this.close.emit();
+  }
+
+  onBackdropClick(event: MouseEvent) {
+    if (event.target === event.currentTarget) {
+      this.closeModal();
+    }
+  }
+
+  onSave(event: Event) {
+    event.preventDefault();
+    this.errorMessage = '';
+    if (!this.user) return;
+
+    this.isSubmitting = true;
+
+    if (this.user.role === 'REVIEWER') {
+      this.authService.updateProfile(this.reviewerForm).subscribe({
+        next: () => {
+          this.isSubmitting = false;
+          this.success.emit('Profile updated successfully!');
+          this.closeModal();
+        },
+        error: (err) => {
+          this.isSubmitting = false;
+          this.errorMessage = err.error?.error || 'Failed to update reviewer profile.';
+        }
+      });
+    } else if (this.user.role === 'COMPANY') {
+      const payload = {
+        name: this.companyForm.name,
+        logo: this.companyForm.logo,
+        state: this.companyForm.state,
+        city: this.companyForm.city,
+        location: this.companyForm.location,
+        contactNumber: this.companyForm.contactNumber,
+        password: this.companyForm.password
+      };
+
+      this.authService.updateProfile(payload).subscribe({
+        next: () => {
+          this.isSubmitting = false;
+          this.success.emit('Company profile updated successfully!');
+          this.closeModal();
+        },
+        error: (err) => {
+          this.isSubmitting = false;
+          this.errorMessage = err.error?.error || 'Failed to update company profile.';
+        }
+      });
+    }
+  }
+
+  onLogoSelected(event: any) {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.companyForm.logo = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeLogo() {
+    this.companyForm.logo = '';
+  }
+}

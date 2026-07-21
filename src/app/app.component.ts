@@ -7,6 +7,7 @@ import { AuthModalComponent } from './components/auth-modal.component';
 import { CompanyEditModalComponent } from './components/company-edit-modal.component';
 import { ReviewEditModalComponent } from './components/review-edit-modal.component';
 import { AdminReviewersModalComponent } from './components/admin-reviewers-modal.component';
+import { UserProfileModalComponent } from './components/user-profile-modal.component';
 
 interface StateNode {
   name: string;
@@ -40,7 +41,8 @@ interface Toast {
     AuthModalComponent,
     CompanyEditModalComponent,
     ReviewEditModalComponent,
-    AdminReviewersModalComponent
+    AdminReviewersModalComponent,
+    UserProfileModalComponent
   ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
@@ -65,6 +67,8 @@ export class AppComponent implements OnInit {
   isEditCompanyModalOpen = false;
   isEditReviewModalOpen = false;
   isAdminReviewersModalOpen = false;
+  isProfileModalOpen = false;
+  isSidebarCollapsed = false;
 
   // Active items in modal
   activeCompany: InteriorDesignCompany | null = null;
@@ -458,6 +462,27 @@ export class AppComponent implements OnInit {
 
   onReviewersUpdated(message: string) {
     this.showToast(message, 'success');
+  }
+
+  openProfileModal() {
+    if (!this.currentUser()) {
+      this.showToast('Please log in first.', 'error');
+      return;
+    }
+    this.isProfileModalOpen = true;
+  }
+
+  closeProfileModal() {
+    this.isProfileModalOpen = false;
+  }
+
+  onProfileUpdated(message: string) {
+    this.showToast(message, 'success');
+    this.fetchCompanies();
+  }
+
+  toggleSidebar() {
+    this.isSidebarCollapsed = !this.isSidebarCollapsed;
   }
 
 

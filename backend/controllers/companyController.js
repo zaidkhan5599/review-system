@@ -182,27 +182,31 @@ const addCompany = async (req, res) => {
 
 // PUT /api/companies/:id
 const updateCompany = async (req, res) => {
-  if (!req.user || req.user.role !== 'ADMIN') {
-    return res.status(403).json({ error: 'Access denied. Admin role required.' });
-  }
-  
   const { id } = req.params;
+  const targetId = parseInt(id, 10);
+
+  if (!req.user || (req.user.role !== 'ADMIN' && (req.user.role !== 'COMPANY' || req.user.id !== targetId))) {
+    return res.status(403).json({ error: 'Access denied. You can only update your own company profile.' });
+  }
+
   const { name, logo, state, city, location, contactNumber, email, password } = req.body;
   const dbPool = await getPool();
   try {
-    const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [id]);
+    const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [targetId]);
     if (companies.length === 0) {
-      return res.status(400).json({ error: 'Company not found with ID: ' + id });
+      return res.status(400).json({ error: 'Company not found with ID: ' + targetId });
     }
     
     const company = companies[0];
-    const updateName = name !== undefined ? name : company.name;
+    const updateName = name !== undefined ? name.trim() : company.name;
     const updateLogo = logo !== undefined ? logo : company.logo;
-    const updateState = state !== undefined ? state : company.state;
-    const updateCity = city !== undefined ? city : company.city;
-    const updateLoc = location !== undefined ? location : company.location;
-    const updateContact = contactNumber !== undefined ? contactNumber : company.contact_number;
-    const updateEmail = email !== undefined ? email : company.email;
+    const updateState = state !== undefined ? state.trim() : company.state;
+    const updateCity = city !== undefined ? city.trim() : company.city;
+    const updateLoc = location !== undefined ? location.trim() : company.location;
+    const updateContact = contactNumber !== undefined ? contactNumber.trim() : company.contact_number;
+    
+    // Email is strictly non-editable for company users (only admin can change email)
+    const updateEmail = (req.user.role === 'ADMIN' && email !== undefined) ? email.trim().toLowerCase() : company.email;
     
     let updatePass = company.password;
     if (password && password.trim() !== '') {
