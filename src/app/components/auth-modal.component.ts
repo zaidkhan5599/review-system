@@ -11,7 +11,7 @@ import { AuthService } from '../services/auth.service';
     <div class="modal-backdrop" (click)="onBackdropClick($event)">
       <div class="modal-content" style="max-width: 500px;">
         <div class="modal-header">
-          <h3>Authentication</h3>
+          <h3>Login/Sign Up</h3>
           <button class="close-btn" (click)="closeModal()"><i class="fa-solid fa-xmark"></i></button>
         </div>
         
@@ -100,27 +100,33 @@ import { AuthService } from '../services/auth.service';
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="comp-state">State *</label>
-                  <input type="text" id="comp-state" name="state" [(ngModel)]="companyData.state" placeholder="e.g. Maharashtra" required>
+                  <label for="comp-street">Local / Street *</label>
+                  <input type="text" id="comp-street" name="localStreet" [(ngModel)]="companyData.localStreet" placeholder="e.g. 102, High Street" required>
                 </div>
-                <div class="form-group">
-                  <label for="comp-city">City *</label>
-                  <input type="text" id="comp-city" name="city" [(ngModel)]="companyData.city" placeholder="e.g. Pune" required>
-                </div>
-              </div>
-              <div class="form-row">
                 <div class="form-group">
                   <label for="comp-loc">Location / Area *</label>
                   <input type="text" id="comp-loc" name="location" [(ngModel)]="companyData.location" placeholder="e.g. Baner" required>
                 </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="comp-city">City *</label>
+                  <input type="text" id="comp-city" name="city" [(ngModel)]="companyData.city" placeholder="e.g. Pune" required>
+                </div>
+                <div class="form-group">
+                  <label for="comp-state">State *</label>
+                  <input type="text" id="comp-state" name="state" [(ngModel)]="companyData.state" placeholder="e.g. Maharashtra" required>
+                </div>
+              </div>
+              <div class="form-row">
                 <div class="form-group">
                   <label for="comp-phone">Contact Number *</label>
                   <input type="text" id="comp-phone" name="contactNumber" [(ngModel)]="companyData.contactNumber" placeholder="e.g. 9876543210" required>
                 </div>
-              </div>
-              <div class="form-group">
-                <label for="comp-email">Email Address *</label>
-                <input type="email" id="comp-email" name="email" [(ngModel)]="companyData.email" placeholder="e.g. design@elite.com" required>
+                <div class="form-group">
+                  <label for="comp-email">Email Address *</label>
+                  <input type="email" id="comp-email" name="email" [(ngModel)]="companyData.email" placeholder="e.g. design@elite.com" required>
+                </div>
               </div>
               <div class="form-group">
                 <label for="comp-pwd">Password *</label>
@@ -163,6 +169,7 @@ export class AuthModalComponent {
     state: '',
     city: '',
     location: '',
+    localStreet: '',
     contactNumber: '',
     email: '',
     password: ''
@@ -270,6 +277,10 @@ export class AuthModalComponent {
       this.errorMessage = 'Location / Area is required.';
       return;
     }
+    if (!this.companyData.localStreet || !this.companyData.localStreet.trim()) {
+      this.errorMessage = 'Local/Street address is required.';
+      return;
+    }
     if (!this.companyData.contactNumber || !this.companyData.contactNumber.trim()) {
       this.errorMessage = 'Contact Number is required.';
       return;
@@ -299,7 +310,7 @@ export class AuthModalComponent {
         this.loginData.password = this.companyData.password;
         this.activeTab = 'login';
         this.companyData = {
-          name: '', logo: '', state: '', city: '', location: '', contactNumber: '', email: '', password: ''
+          name: '', logo: '', state: '', city: '', location: '', localStreet: '', contactNumber: '', email: '', password: ''
         };
         this.errorMessage = 'Company registration successful! Please log in.';
       },

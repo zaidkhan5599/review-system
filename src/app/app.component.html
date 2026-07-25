@@ -271,7 +271,7 @@
           <div class="card-details" style="background: rgba(255,255,255,0.02); padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
             <div class="card-detail-item">
               <i class="fa-solid fa-location-dot"></i>
-              <span>{{ activeCompany.location }}, {{ activeCompany.city }}, {{ activeCompany.state }}</span>
+              <span>{{ activeCompany.localStreet ? activeCompany.localStreet + ', ' : '' }}{{ activeCompany.location }}, {{ activeCompany.city }}, {{ activeCompany.state }}</span>
             </div>
             <div class="card-detail-item">
               <i class="fa-solid fa-phone"></i>

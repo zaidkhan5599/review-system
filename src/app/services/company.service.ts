@@ -23,6 +23,7 @@ export interface InteriorDesignCompany {
   state: string;
   city: string;
   location: string;
+  localStreet?: string;
   contactNumber: string;
   reviews?: Review[];
   averageRating?: number;

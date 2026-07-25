@@ -41,7 +41,7 @@ const login = async (req, res) => {
         email: 'admin@genuinereviews.com',
         mobileNumber: '9999999999'
       };
-      const token = generateToken(payload);
+      const token = generateToken({ id: 0, role: 'ADMIN', email: 'admin@genuinereviews.com' });
       return res.json({ ...payload, token });
     } else {
       return res.status(401).json({ error: 'Invalid email/mobile number or password.' });
@@ -68,7 +68,7 @@ const login = async (req, res) => {
           email: reviewer.email,
           mobileNumber: reviewer.mobile_number
         };
-        const token = generateToken(payload);
+        const token = generateToken({ id: reviewer.id, role: 'REVIEWER', email: reviewer.email });
         return res.json({ ...payload, token });
       }
     }
@@ -90,7 +90,7 @@ const login = async (req, res) => {
           email: company.email,
           mobileNumber: company.contact_number // Map contact_number to mobileNumber
         };
-        const token = generateToken(payload);
+        const token = generateToken({ id: company.id, role: 'COMPANY', email: company.email });
         return res.json({ ...payload, token });
       }
     }
@@ -178,13 +178,14 @@ const registerReviewer = async (req, res) => {
 
 // POST /api/auth/register/company
 const registerCompany = async (req, res) => {
-  const { name, logo, state, city, location, contactNumber, email, password } = req.body;
+  const { name, logo, state, city, location, contactNumber, email, password, localStreet } = req.body;
 
   if (
     !name || !name.trim() ||
     !state || !state.trim() ||
     !city || !city.trim() ||
     !location || !location.trim() ||
+    !localStreet || !localStreet.trim() ||
     !contactNumber || !contactNumber.trim() ||
     !email || !email.trim() ||
     !password
@@ -196,6 +197,7 @@ const registerCompany = async (req, res) => {
   const trimmedContact = contactNumber.trim();
   const trimmedName = name.trim();
   const trimmedLogo = logo ? logo.trim() : '';
+  const trimmedLocalStreet = localStreet.trim();
 
   if (!EMAIL_PATTERN.test(trimmedEmail)) {
     return res.status(400).json({ error: 'Please provide a valid email address.' });
@@ -230,7 +232,7 @@ const registerCompany = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     await dbPool.query(
-      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         trimmedName,
         trimmedLogo,
@@ -239,7 +241,8 @@ const registerCompany = async (req, res) => {
         location.trim(),
         trimmedContact,
         trimmedEmail.toLowerCase(),
-        hashedPassword
+        hashedPassword,
+        trimmedLocalStreet
       ]
     );
 
@@ -303,10 +306,10 @@ const updateProfile = async (req, res) => {
         email: reviewer.email,
         mobileNumber: updateMobile
       };
-      const token = generateToken(payload);
+      const token = generateToken({ id: reviewer.id, role: 'REVIEWER', email: reviewer.email });
       return res.json({ ...payload, token, message: 'Profile updated successfully!' });
     } else if (req.user.role === 'COMPANY') {
-      const { logo, state, city, location, contactNumber } = req.body;
+      const { logo, state, city, location, contactNumber, localStreet } = req.body;
       const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [req.user.id]);
       if (companies.length === 0) {
         return res.status(404).json({ error: 'Company not found.' });
@@ -318,6 +321,7 @@ const updateProfile = async (req, res) => {
       const updateState = state && state.trim() ? state.trim() : company.state;
       const updateCity = city && city.trim() ? city.trim() : company.city;
       const updateLoc = location && location.trim() ? location.trim() : company.location;
+      const updateLocStreet = localStreet && localStreet.trim() ? localStreet.trim() : company.local_street;
       const updateContact = (contactNumber || mobileNumber) ? (contactNumber || mobileNumber).trim() : company.contact_number;
 
       let updatePass = company.password;
@@ -330,8 +334,8 @@ const updateProfile = async (req, res) => {
 
       // Email is strictly non-editable (remains company.email)
       await dbPool.query(
-        'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, password = ? WHERE id = ?',
-        [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updatePass, req.user.id]
+        'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, password = ?, local_street = ? WHERE id = ?',
+        [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updatePass, updateLocStreet, req.user.id]
       );
 
       const payload = {
@@ -341,7 +345,7 @@ const updateProfile = async (req, res) => {
         email: company.email,
         mobileNumber: updateContact
       };
-      const token = generateToken(payload);
+      const token = generateToken({ id: company.id, role: 'COMPANY', email: company.email });
       return res.json({ ...payload, token, message: 'Profile updated successfully!' });
     } else {
       return res.status(400).json({ error: 'Invalid user role for self profile update.' });

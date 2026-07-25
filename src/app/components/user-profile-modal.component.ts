@@ -94,24 +94,28 @@ import { CompanyService, InteriorDesignCompany } from '../services/company.servi
 
               <div class="form-row">
                 <div class="form-group">
-                  <label for="prof-comp-state">State *</label>
-                  <input type="text" id="prof-comp-state" name="state" [(ngModel)]="companyForm.state" required>
+                  <label for="prof-comp-street">Local / Street *</label>
+                  <input type="text" id="prof-comp-street" name="localStreet" [(ngModel)]="companyForm.localStreet" required>
                 </div>
                 <div class="form-group">
-                  <label for="prof-comp-city">City *</label>
-                  <input type="text" id="prof-comp-city" name="city" [(ngModel)]="companyForm.city" required>
+                  <label for="prof-comp-loc">Location / Area *</label>
+                  <input type="text" id="prof-comp-loc" name="location" [(ngModel)]="companyForm.location" required>
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="form-group">
-                  <label for="prof-comp-loc">Location / Area *</label>
-                  <input type="text" id="prof-comp-loc" name="location" [(ngModel)]="companyForm.location" required>
+                  <label for="prof-comp-city">City *</label>
+                  <input type="text" id="prof-comp-city" name="city" [(ngModel)]="companyForm.city" required>
                 </div>
                 <div class="form-group">
-                  <label for="prof-comp-contact">Contact Number *</label>
-                  <input type="text" id="prof-comp-contact" name="contactNumber" [(ngModel)]="companyForm.contactNumber" required>
+                  <label for="prof-comp-state">State *</label>
+                  <input type="text" id="prof-comp-state" name="state" [(ngModel)]="companyForm.state" required>
                 </div>
+              </div>
+              <div class="form-group">
+                <label for="prof-comp-contact">Contact Number *</label>
+                <input type="text" id="prof-comp-contact" name="contactNumber" [(ngModel)]="companyForm.contactNumber" required>
               </div>
 
               <div class="form-group">
@@ -160,6 +164,7 @@ export class UserProfileModalComponent implements OnInit {
     state: '',
     city: '',
     location: '',
+    localStreet: '',
     contactNumber: '',
     email: '',
     password: ''
@@ -199,6 +204,7 @@ export class UserProfileModalComponent implements OnInit {
             state: found.state || '',
             city: found.city || '',
             location: found.location || '',
+            localStreet: found.localStreet || '',
             contactNumber: found.contactNumber || '',
             email: found.email || this.user!.email || '',
             password: ''
@@ -248,6 +254,7 @@ export class UserProfileModalComponent implements OnInit {
         state: this.companyForm.state,
         city: this.companyForm.city,
         location: this.companyForm.location,
+        localStreet: this.companyForm.localStreet,
         contactNumber: this.companyForm.contactNumber,
         password: this.companyForm.password
       };

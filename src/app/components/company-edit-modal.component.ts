@@ -38,24 +38,28 @@ import { CompanyService, InteriorDesignCompany } from '../services/company.servi
             
             <div class="form-row">
               <div class="form-group">
-                <label for="edit-state">State *</label>
-                <input type="text" id="edit-state" name="state" [(ngModel)]="editCompany.state" required>
+                <label for="edit-street">Local / Street *</label>
+                <input type="text" id="edit-street" name="localStreet" [(ngModel)]="editCompany.localStreet" required>
               </div>
               <div class="form-group">
-                <label for="edit-city">City *</label>
-                <input type="text" id="edit-city" name="city" [(ngModel)]="editCompany.city" required>
+                <label for="edit-location">Location / Area *</label>
+                <input type="text" id="edit-location" name="location" [(ngModel)]="editCompany.location" required>
               </div>
             </div>
             
             <div class="form-row">
               <div class="form-group">
-                <label for="edit-location">Location / Area *</label>
-                <input type="text" id="edit-location" name="location" [(ngModel)]="editCompany.location" required>
+                <label for="edit-city">City *</label>
+                <input type="text" id="edit-city" name="city" [(ngModel)]="editCompany.city" required>
               </div>
               <div class="form-group">
-                <label for="edit-contact">Contact Number *</label>
-                <input type="text" id="edit-contact" name="contactNumber" [(ngModel)]="editCompany.contactNumber" required>
+                <label for="edit-state">State *</label>
+                <input type="text" id="edit-state" name="state" [(ngModel)]="editCompany.state" required>
               </div>
+            </div>
+            <div class="form-group">
+              <label for="edit-contact">Contact Number *</label>
+              <input type="text" id="edit-contact" name="contactNumber" [(ngModel)]="editCompany.contactNumber" required>
             </div>
 
             <div class="form-group">
@@ -88,7 +92,7 @@ export class CompanyEditModalComponent implements OnInit {
   @Output() success = new EventEmitter<void>();
 
   editCompany: InteriorDesignCompany = {
-    name: '', logo: '', state: '', city: '', location: '', contactNumber: '', email: '', password: ''
+    name: '', logo: '', state: '', city: '', location: '', localStreet: '', contactNumber: '', email: '', password: ''
   };
   errorMessage = '';
 
@@ -103,6 +107,7 @@ export class CompanyEditModalComponent implements OnInit {
       state: this.company.state,
       city: this.company.city,
       location: this.company.location,
+      localStreet: this.company.localStreet || '',
       contactNumber: this.company.contactNumber,
       email: this.company.email,
       password: '' // Keep password empty unless changing

@@ -126,7 +126,8 @@ async function initDb() {
         location VARCHAR(255) NOT NULL,
         contact_number VARCHAR(255) NOT NULL,
         email VARCHAR(255) UNIQUE,
-        password VARCHAR(255)
+        password VARCHAR(255),
+        local_street VARCHAR(255)
       )
     `);
 
@@ -173,7 +174,8 @@ async function initDb() {
         location VARCHAR(255) NOT NULL,
         contact_number VARCHAR(255) NOT NULL,
         email VARCHAR(255) UNIQUE,
-        password VARCHAR(255)
+        password VARCHAR(255),
+        local_street VARCHAR(255)
       )
     `);
 
@@ -197,6 +199,27 @@ async function initDb() {
         FOREIGN KEY (reviewer_id) REFERENCES reviewers(id) ON DELETE SET NULL
       )
     `);
+  }
+
+  // Schema Migration: Add local_street column if not exists
+  try {
+    if (dbPool.isPg) {
+      await dbPool.query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS local_street VARCHAR(255)');
+    } else {
+      const [columns] = await dbPool.query(`
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_schema = DATABASE() 
+          AND table_name = 'companies' 
+          AND column_name = 'local_street'
+      `);
+      if (columns.length === 0) {
+        await dbPool.query('ALTER TABLE companies ADD COLUMN local_street VARCHAR(255)');
+        console.log('Successfully added local_street column to companies table in MySQL.');
+      }
+    }
+  } catch (migErr) {
+    console.warn('Database schema migration warning (local_street):', migErr.message);
   }
 
   // Seed sample data if database is empty

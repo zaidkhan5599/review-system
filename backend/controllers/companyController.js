@@ -64,6 +64,7 @@ const formatCompany = (c, reviews = []) => {
     state: c.state,
     city: c.city,
     location: c.location,
+    localStreet: c.local_street,
     contactNumber: c.contact_number,
     email: c.email,
     reviews: reviews
@@ -161,8 +162,8 @@ const addCompany = async (req, res) => {
     return res.status(403).json({ error: 'Access denied. Only registered companies or admins can add companies.' });
   }
   
-  const { name, logo, state, city, location, contactNumber, email, password } = req.body;
-  if (!name || !state || !city || !location || !contactNumber) {
+  const { name, logo, state, city, location, contactNumber, email, password, localStreet } = req.body;
+  if (!name || !state || !city || !location || !localStreet || !contactNumber) {
     return res.status(400).json({ error: 'Missing required company fields.' });
   }
   
@@ -170,8 +171,8 @@ const addCompany = async (req, res) => {
   try {
     const hashedPass = password ? await bcrypt.hash(password, 10) : null;
     await dbPool.query(
-      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [name, logo || '', state, city, location, contactNumber, email || null, hashedPass]
+      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [name, logo || '', state, city, location, contactNumber, email || null, hashedPass, localStreet]
     );
     return res.json({ message: 'Company added successfully!' });
   } catch (error) {
@@ -189,7 +190,7 @@ const updateCompany = async (req, res) => {
     return res.status(403).json({ error: 'Access denied. You can only update your own company profile.' });
   }
 
-  const { name, logo, state, city, location, contactNumber, email, password } = req.body;
+  const { name, logo, state, city, location, contactNumber, email, password, localStreet } = req.body;
   const dbPool = await getPool();
   try {
     const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [targetId]);
@@ -203,6 +204,7 @@ const updateCompany = async (req, res) => {
     const updateState = state !== undefined ? state.trim() : company.state;
     const updateCity = city !== undefined ? city.trim() : company.city;
     const updateLoc = location !== undefined ? location.trim() : company.location;
+    const updateLocStreet = localStreet !== undefined ? localStreet.trim() : company.local_street;
     const updateContact = contactNumber !== undefined ? contactNumber.trim() : company.contact_number;
     
     // Email is strictly non-editable for company users (only admin can change email)
@@ -214,8 +216,8 @@ const updateCompany = async (req, res) => {
     }
     
     await dbPool.query(
-      'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, email = ?, password = ? WHERE id = ?',
-      [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updateEmail, updatePass, id]
+      'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, email = ?, password = ?, local_street = ? WHERE id = ?',
+      [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updateEmail, updatePass, updateLocStreet, id]
     );
     
     const [updated] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [id]);
