@@ -128,6 +128,36 @@ import { AuthService } from '../services/auth.service';
                   <input type="email" id="comp-email" name="email" [(ngModel)]="companyData.email" placeholder="e.g. design@elite.com" required>
                 </div>
               </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="comp-youtube">YouTube Link</label>
+                  <input type="text" id="comp-youtube" name="youtube" [(ngModel)]="companyData.youtube" placeholder="e.g. https://youtube.com/yourchannel">
+                </div>
+                <div class="form-group">
+                  <label for="comp-instagram">Instagram Link</label>
+                  <input type="text" id="comp-instagram" name="instagram" [(ngModel)]="companyData.instagram" placeholder="e.g. https://instagram.com/yourprofile">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="comp-facebook">Facebook Link</label>
+                  <input type="text" id="comp-facebook" name="facebook" [(ngModel)]="companyData.facebook" placeholder="e.g. https://facebook.com/yourpage">
+                </div>
+                <div class="form-group">
+                  <label for="comp-whatsapp">WhatsApp Link</label>
+                  <input type="text" id="comp-whatsapp" name="whatsapp" [(ngModel)]="companyData.whatsapp" placeholder="e.g. https://wa.me/919876543210">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="comp-before-img">Before Image URL (Showcase)</label>
+                  <input type="text" id="comp-before-img" name="beforeImage" [(ngModel)]="companyData.beforeImage" placeholder="e.g. https://unsplash.com/raw-space-url">
+                </div>
+                <div class="form-group">
+                  <label for="comp-after-img">After Image URL (Showcase)</label>
+                  <input type="text" id="comp-after-img" name="afterImage" [(ngModel)]="companyData.afterImage" placeholder="e.g. https://unsplash.com/finished-design-url">
+                </div>
+              </div>
               <div class="form-group">
                 <label for="comp-pwd">Password *</label>
                 <input type="password" id="comp-pwd" name="password" [(ngModel)]="companyData.password" placeholder="••••••••" required>
@@ -170,6 +200,12 @@ export class AuthModalComponent {
     city: '',
     location: '',
     localStreet: '',
+    youtube: '',
+    instagram: '',
+    facebook: '',
+    whatsapp: '',
+    beforeImage: '',
+    afterImage: '',
     contactNumber: '',
     email: '',
     password: ''
@@ -310,7 +346,7 @@ export class AuthModalComponent {
         this.loginData.password = this.companyData.password;
         this.activeTab = 'login';
         this.companyData = {
-          name: '', logo: '', state: '', city: '', location: '', localStreet: '', contactNumber: '', email: '', password: ''
+          name: '', logo: '', state: '', city: '', location: '', localStreet: '', youtube: '', instagram: '', facebook: '', whatsapp: '', beforeImage: '', afterImage: '', contactNumber: '', email: '', password: ''
         };
         this.errorMessage = 'Company registration successful! Please log in.';
       },

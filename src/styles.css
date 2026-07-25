@@ -737,6 +737,163 @@ main {
     background: #FAF8F5;
 }
 
+/* Interactive Before-After Comparison Slider (Marketing Showcase) */
+.before-after-slider {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: 12px;
+    overflow: hidden;
+    user-select: none;
+    border: 1px solid var(--card-border);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+}
+
+.before-after-slider .image-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.before-after-slider img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.before-after-slider .before-image {
+    z-index: 1;
+}
+
+.before-after-slider .after-image {
+    z-index: 2;
+}
+
+.before-after-slider .slider-badge {
+    position: absolute;
+    top: 1rem;
+    padding: 0.35rem 0.75rem;
+    background: rgba(28, 25, 23, 0.75);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 4px;
+    backdrop-filter: blur(4px);
+    z-index: 3;
+}
+
+.before-after-slider .before-badge {
+    left: 1rem;
+    border-left: 3px solid var(--accent-gold);
+}
+
+.before-after-slider .after-badge {
+    right: 1rem;
+    border-right: 3px solid var(--success-color);
+}
+
+/* Invisible native range input overlay spanning the entire container */
+.before-after-slider .slider-range-input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: ew-resize;
+    z-index: 5;
+    margin: 0;
+}
+
+/* Custom Split Line and Grab Handle indicators */
+.before-after-slider .slider-split-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #ffffff;
+    z-index: 4;
+    transform: translateX(-50%);
+    pointer-events: none; /* Let clicks pass to the input range slider */
+    box-shadow: 0 0 10px rgba(0,0,0,0.3);
+}
+
+.before-after-slider .slider-drag-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 36px;
+    height: 36px;
+    background: #ffffff;
+    color: var(--text-primary);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    font-size: 0.85rem;
+    border: 1px solid var(--card-border);
+}
+
+/* Branded Social Media Buttons */
+.social-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: var(--transition-smooth);
+    border: 1px solid var(--card-border);
+    color: var(--text-primary);
+    background: rgba(255,255,255,0.03);
+}
+
+.social-link-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.social-link-btn.youtube i {
+    color: #FF0000;
+}
+.social-link-btn.youtube:hover {
+    background: rgba(255, 0, 0, 0.05);
+    border-color: rgba(255, 0, 0, 0.2);
+}
+
+.social-link-btn.instagram i {
+    color: #E1306C;
+}
+.social-link-btn.instagram:hover {
+    background: rgba(225, 48, 108, 0.05);
+    border-color: rgba(225, 48, 108, 0.2);
+}
+
+.social-link-btn.facebook i {
+    color: #1877F2;
+}
+.social-link-btn.facebook:hover {
+    background: rgba(24, 119, 242, 0.05);
+    border-color: rgba(24, 119, 242, 0.2);
+}
+
+.social-link-btn.whatsapp i {
+    color: #25D366;
+}
+.social-link-btn.whatsapp:hover {
+    background: rgba(37, 211, 102, 0.05);
+    border-color: rgba(37, 211, 102, 0.2);
+}
+
 /* Detail Modal Layout */
 .detail-layout {
     display: grid;

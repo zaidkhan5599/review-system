@@ -178,7 +178,7 @@ const registerReviewer = async (req, res) => {
 
 // POST /api/auth/register/company
 const registerCompany = async (req, res) => {
-  const { name, logo, state, city, location, contactNumber, email, password, localStreet } = req.body;
+  const { name, logo, state, city, location, contactNumber, email, password, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage } = req.body;
 
   if (
     !name || !name.trim() ||
@@ -232,7 +232,7 @@ const registerCompany = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     await dbPool.query(
-      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street, youtube, instagram, facebook, whatsapp, before_image, after_image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         trimmedName,
         trimmedLogo,
@@ -242,7 +242,13 @@ const registerCompany = async (req, res) => {
         trimmedContact,
         trimmedEmail.toLowerCase(),
         hashedPassword,
-        trimmedLocalStreet
+        trimmedLocalStreet,
+        youtube || '',
+        instagram || '',
+        facebook || '',
+        whatsapp || '',
+        beforeImage || '',
+        afterImage || ''
       ]
     );
 
@@ -309,7 +315,7 @@ const updateProfile = async (req, res) => {
       const token = generateToken({ id: reviewer.id, role: 'REVIEWER', email: reviewer.email });
       return res.json({ ...payload, token, message: 'Profile updated successfully!' });
     } else if (req.user.role === 'COMPANY') {
-      const { logo, state, city, location, contactNumber, localStreet } = req.body;
+      const { logo, state, city, location, contactNumber, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage } = req.body;
       const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [req.user.id]);
       if (companies.length === 0) {
         return res.status(404).json({ error: 'Company not found.' });
@@ -324,6 +330,13 @@ const updateProfile = async (req, res) => {
       const updateLocStreet = localStreet && localStreet.trim() ? localStreet.trim() : company.local_street;
       const updateContact = (contactNumber || mobileNumber) ? (contactNumber || mobileNumber).trim() : company.contact_number;
 
+      const updateYoutube = youtube !== undefined ? youtube.trim() : company.youtube;
+      const updateInstagram = instagram !== undefined ? instagram.trim() : company.instagram;
+      const updateFacebook = facebook !== undefined ? facebook.trim() : company.facebook;
+      const updateWhatsapp = whatsapp !== undefined ? whatsapp.trim() : company.whatsapp;
+      const updateBeforeImage = beforeImage !== undefined ? beforeImage.trim() : company.before_image;
+      const updateAfterImage = afterImage !== undefined ? afterImage.trim() : company.after_image;
+
       let updatePass = company.password;
       if (password && password.trim()) {
         if (password.length < 6) {
@@ -334,8 +347,8 @@ const updateProfile = async (req, res) => {
 
       // Email is strictly non-editable (remains company.email)
       await dbPool.query(
-        'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, password = ?, local_street = ? WHERE id = ?',
-        [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updatePass, updateLocStreet, req.user.id]
+        'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, password = ?, local_street = ?, youtube = ?, instagram = ?, facebook = ?, whatsapp = ?, before_image = ?, after_image = ? WHERE id = ?',
+        [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updatePass, updateLocStreet, updateYoutube, updateInstagram, updateFacebook, updateWhatsapp, updateBeforeImage, updateAfterImage, req.user.id]
       );
 
       const payload = {

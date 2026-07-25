@@ -127,7 +127,13 @@ async function initDb() {
         contact_number VARCHAR(255) NOT NULL,
         email VARCHAR(255) UNIQUE,
         password VARCHAR(255),
-        local_street VARCHAR(255)
+        local_street VARCHAR(255),
+        youtube VARCHAR(255),
+        instagram VARCHAR(255),
+        facebook VARCHAR(255),
+        whatsapp VARCHAR(255),
+        before_image VARCHAR(255),
+        after_image VARCHAR(255)
       )
     `);
 
@@ -175,7 +181,13 @@ async function initDb() {
         contact_number VARCHAR(255) NOT NULL,
         email VARCHAR(255) UNIQUE,
         password VARCHAR(255),
-        local_street VARCHAR(255)
+        local_street VARCHAR(255),
+        youtube VARCHAR(255),
+        instagram VARCHAR(255),
+        facebook VARCHAR(255),
+        whatsapp VARCHAR(255),
+        before_image VARCHAR(255),
+        after_image VARCHAR(255)
       )
     `);
 
@@ -201,25 +213,45 @@ async function initDb() {
     `);
   }
 
-  // Schema Migration: Add local_street column if not exists
+  // Schema Migration: Add local_street, social, and before/after image columns if not exists
+  const targetColumns = ['local_street', 'youtube', 'instagram', 'facebook', 'whatsapp', 'before_image', 'after_image'];
   try {
-    if (dbPool.isPg) {
-      await dbPool.query('ALTER TABLE companies ADD COLUMN IF NOT EXISTS local_street VARCHAR(255)');
-    } else {
-      const [columns] = await dbPool.query(`
-        SELECT column_name 
-        FROM information_schema.columns 
-        WHERE table_schema = DATABASE() 
-          AND table_name = 'companies' 
-          AND column_name = 'local_street'
-      `);
-      if (columns.length === 0) {
-        await dbPool.query('ALTER TABLE companies ADD COLUMN local_street VARCHAR(255)');
-        console.log('Successfully added local_street column to companies table in MySQL.');
+    for (const col of targetColumns) {
+      if (dbPool.isPg) {
+        await dbPool.query(`ALTER TABLE companies ADD COLUMN IF NOT EXISTS ${col} VARCHAR(255)`);
+      } else {
+        const [columns] = await dbPool.query(`
+          SELECT column_name 
+          FROM information_schema.columns 
+          WHERE table_schema = DATABASE() 
+            AND table_name = 'companies' 
+            AND column_name = ?
+        `, [col]);
+        if (columns.length === 0) {
+          await dbPool.query(`ALTER TABLE companies ADD COLUMN ${col} VARCHAR(255)`);
+          console.log(`Successfully added ${col} column to companies table in MySQL.`);
+        }
       }
     }
   } catch (migErr) {
-    console.warn('Database schema migration warning (local_street):', migErr.message);
+    console.warn('Database schema migration warning (columns):', migErr.message);
+  }
+
+  // Update existing companies to have demo social links & before/after images if empty (for demonstration)
+  try {
+    await dbPool.query(`
+      UPDATE companies 
+      SET youtube = COALESCE(NULLIF(youtube, ''), 'https://youtube.com'),
+          instagram = COALESCE(NULLIF(instagram, ''), 'https://instagram.com'),
+          facebook = COALESCE(NULLIF(facebook, ''), 'https://facebook.com'),
+          whatsapp = COALESCE(NULLIF(whatsapp, ''), 'https://wa.me/919876543210'),
+          before_image = COALESCE(NULLIF(before_image, ''), 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80'),
+          after_image = COALESCE(NULLIF(after_image, ''), 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80')
+      WHERE before_image IS NULL OR before_image = ''
+         OR after_image IS NULL OR after_image = ''
+    `);
+  } catch (updErr) {
+    console.warn('Could not update demo links and images:', updErr.message);
   }
 
   // Seed sample data if database is empty
@@ -230,19 +262,19 @@ async function initDb() {
     const hashedPass = await bcrypt.hash('password123', 10);
 
     const companies = [
-      ['DesignCo', 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Pune', 'Baner', '9876543210', 'designco@example.com', hashedPass],
-      ['HomeStyle', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Pune', 'Katraj', '8765432109', 'homestyle@example.com', hashedPass],
-      ['Elite Spaces', 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Mumbai', 'Bandra', '7654321098', 'elitespaces@example.com', hashedPass],
-      ['Luxe Living', 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Mumbai', 'Andheri', '6543210987', 'luxeliving@example.com', hashedPass],
-      ['Modern Nest', 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=200&h=200&q=80', 'Karnataka', 'Bangalore', 'Indiranagar', '5432109876', 'modernnest@example.com', hashedPass],
-      ['Pixel Interiors', 'https://images.unsplash.com/photo-1617806118233-18e1db207f62?auto=format&fit=crop&w=200&h=200&q=80', 'Karnataka', 'Bangalore', 'Whitefield', '4321098765', 'pixelinteriors@example.com', hashedPass],
-      ['Connaught Decors', 'https://images.unsplash.com/photo-1616046229478-9901c5536a45?auto=format&fit=crop&w=200&h=200&q=80', 'Delhi', 'New Delhi', 'Connaught Place', '3210987654', 'connaught@example.com', hashedPass],
+      ['DesignCo', 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Pune', 'Baner', '9876543210', 'designco@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
+      ['HomeStyle', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Pune', 'Katraj', '8765432109', 'homestyle@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
+      ['Elite Spaces', 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Mumbai', 'Bandra', '7654321098', 'elitespaces@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
+      ['Luxe Living', 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Mumbai', 'Andheri', '6543210987', 'luxeliving@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
+      ['Modern Nest', 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=200&h=200&q=80', 'Karnataka', 'Bangalore', 'Indiranagar', '5432109876', 'modernnest@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
+      ['Pixel Interiors', 'https://images.unsplash.com/photo-1617806118233-18e1db207f62?auto=format&fit=crop&w=200&h=200&q=80', 'Karnataka', 'Bangalore', 'Whitefield', '4321098765', 'pixelinteriors@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
+      ['Connaught Decors', 'https://images.unsplash.com/photo-1616046229478-9901c5536a45?auto=format&fit=crop&w=200&h=200&q=80', 'Delhi', 'New Delhi', 'Connaught Place', '3210987654', 'connaught@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
     ];
 
     const insertedCompanies = [];
     for (const c of companies) {
       const [result] = await dbPool.query(
-        'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, youtube, instagram, facebook, whatsapp, before_image, after_image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         c
       );
       insertedCompanies.push({ id: result.insertId, name: c[0] });

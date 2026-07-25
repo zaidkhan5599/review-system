@@ -24,6 +24,12 @@ export interface InteriorDesignCompany {
   city: string;
   location: string;
   localStreet?: string;
+  youtube?: string;
+  instagram?: string;
+  facebook?: string;
+  whatsapp?: string;
+  beforeImage?: string;
+  afterImage?: string;
   contactNumber: string;
   reviews?: Review[];
   averageRating?: number;

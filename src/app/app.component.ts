@@ -54,6 +54,7 @@ export class AppComponent implements OnInit {
   locationTree: StateNode[] = [];
   toasts: Toast[] = [];
   toastIdCounter = 0;
+  sliderValue = 50;
 
   // Filters
   locationFilter = { state: null as string | null, city: null as string | null, location: null as string | null };

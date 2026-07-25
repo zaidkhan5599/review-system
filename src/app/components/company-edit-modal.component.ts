@@ -67,6 +67,36 @@ import { CompanyService, InteriorDesignCompany } from '../services/company.servi
               <input type="email" id="edit-email" name="email" [(ngModel)]="editCompany.email">
             </div>
 
+            <div class="form-row">
+              <div class="form-group">
+                <label for="edit-youtube">YouTube Link</label>
+                <input type="text" id="edit-youtube" name="youtube" [(ngModel)]="editCompany.youtube">
+              </div>
+              <div class="form-group">
+                <label for="edit-instagram">Instagram Link</label>
+                <input type="text" id="edit-instagram" name="instagram" [(ngModel)]="editCompany.instagram">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="edit-facebook">Facebook Link</label>
+                <input type="text" id="edit-facebook" name="facebook" [(ngModel)]="editCompany.facebook">
+              </div>
+              <div class="form-group">
+                <label for="edit-whatsapp">WhatsApp Link</label>
+                <input type="text" id="edit-whatsapp" name="whatsapp" [(ngModel)]="editCompany.whatsapp">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="edit-before-img">Before Image URL (Showcase)</label>
+                <input type="text" id="edit-before-img" name="beforeImage" [(ngModel)]="editCompany.beforeImage">
+              </div>
+              <div class="form-group">
+                <label for="edit-after-img">After Image URL (Showcase)</label>
+                <input type="text" id="edit-after-img" name="afterImage" [(ngModel)]="editCompany.afterImage">
+              </div>
+            </div>
             <div class="form-group">
               <label for="edit-pwd">Change Password (Leave blank to keep current)</label>
               <input type="password" id="edit-pwd" name="password" [(ngModel)]="editCompany.password" placeholder="••••••••">
@@ -92,7 +122,7 @@ export class CompanyEditModalComponent implements OnInit {
   @Output() success = new EventEmitter<void>();
 
   editCompany: InteriorDesignCompany = {
-    name: '', logo: '', state: '', city: '', location: '', localStreet: '', contactNumber: '', email: '', password: ''
+    name: '', logo: '', state: '', city: '', location: '', localStreet: '', youtube: '', instagram: '', facebook: '', whatsapp: '', beforeImage: '', afterImage: '', contactNumber: '', email: '', password: ''
   };
   errorMessage = '';
 
@@ -108,6 +138,12 @@ export class CompanyEditModalComponent implements OnInit {
       city: this.company.city,
       location: this.company.location,
       localStreet: this.company.localStreet || '',
+      youtube: this.company.youtube || '',
+      instagram: this.company.instagram || '',
+      facebook: this.company.facebook || '',
+      whatsapp: this.company.whatsapp || '',
+      beforeImage: this.company.beforeImage || '',
+      afterImage: this.company.afterImage || '',
       contactNumber: this.company.contactNumber,
       email: this.company.email,
       password: '' // Keep password empty unless changing

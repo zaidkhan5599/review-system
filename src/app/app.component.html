@@ -233,220 +233,108 @@
 
 <!-- 3. DETAILS AND REVIEWS TIMELINE MODAL -->
 <div id="company-detail-modal" class="modal-backdrop" *ngIf="isDetailsModalOpen" (click)="closeDetailsModal()">
-  <div class="modal-content modal-content-wide" (click)="$event.stopPropagation()" *ngIf="activeCompany">
+  <div class="modal-content" (click)="$event.stopPropagation()" *ngIf="activeCompany">
     <div class="modal-header">
       <h3>{{ activeCompany.name }}</h3>
       <button class="close-btn" (click)="closeDetailsModal()"><i class="fa-solid fa-xmark"></i></button>
     </div>
     
     <div class="modal-body">
-      <div class="detail-layout">
-        <!-- Left Pane: Breakdown & Details -->
-        <div class="detail-info-pane">
-          <div class="detail-rating-card">
-            <div class="large-rating-num">{{ activeCompany.averageRating || '0.0' }}</div>
-            <div class="stars-container">
-              <ng-container *ngFor="let type of getStarsArray(activeCompany.averageRating || 0)">
-                <i class="fa-solid fa-star" *ngIf="type === 1"></i>
-                <i class="fa-solid fa-star-half-stroke" *ngIf="type === 0.5"></i>
-                <i class="fa-regular fa-star" *ngIf="type === 0"></i>
-              </ng-container>
-            </div>
-            <div class="rating-count-text">Based on {{ activeCompany.reviewCount }} {{ activeCompany.reviewCount === 1 ? 'Review' : 'Reviews' }}</div>
+      <!-- Interactive Before & After Showcase Slider (Marketing Strategy) -->
+      <div *ngIf="activeCompany.beforeImage && activeCompany.afterImage" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.5rem;">
+        <div class="sidebar-section-title" style="margin-bottom: 0;">Project Reveal: Raw Space vs. Finished Design</div>
+        <div class="before-after-slider">
+          <div class="image-container before-image">
+            <img [src]="activeCompany.beforeImage" alt="Before Construction">
+            <span class="slider-badge before-badge">Before Renovation</span>
           </div>
-
-          <div>
-            <div class="sidebar-section-title" style="margin-bottom: 0.75rem;">Genuine Rating Breakdown</div>
-            <div class="breakdown-list">
-              <div class="breakdown-row" *ngFor="let stars of [5, 4, 3, 2, 1]">
-                <span class="breakdown-label">{{ stars }} ★</span>
-                <div class="breakdown-bar-bg">
-                  <div class="breakdown-bar-fg" [style.width.%]="getBreakdownPercentage(stars)"></div>
-                </div>
-                <span class="breakdown-value">{{ getBreakdownPercentage(stars) }}%</span>
-              </div>
-            </div>
+          <div class="image-container after-image" [style.clipPath]="'inset(0 ' + (100 - sliderValue) + '% 0 0)'">
+            <img [src]="activeCompany.afterImage" alt="After Design">
+            <span class="slider-badge after-badge">After Design</span>
           </div>
-
-          <div class="card-details" style="background: rgba(255,255,255,0.02); padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
-            <div class="card-detail-item">
-              <i class="fa-solid fa-location-dot"></i>
-              <span>{{ activeCompany.localStreet ? activeCompany.localStreet + ', ' : '' }}{{ activeCompany.location }}, {{ activeCompany.city }}, {{ activeCompany.state }}</span>
-            </div>
-            <div class="card-detail-item">
-              <i class="fa-solid fa-phone"></i>
-              <span>{{ activeCompany.contactNumber }}</span>
-            </div>
-            <div class="card-detail-item" style="color: var(--success-color);">
-              <i class="fa-solid fa-circle-check"></i>
-              <span>Genuine Verified Ratings</span>
+          <input type="range" min="0" max="100" [(ngModel)]="sliderValue" class="slider-range-input">
+          <div class="slider-split-line" [style.left.%]="sliderValue">
+            <div class="slider-drag-handle">
+              <i class="fa-solid fa-arrows-left-right"></i>
             </div>
           </div>
         </div>
+        <small style="font-size: 0.75rem; color: var(--text-secondary); text-align: center; display: block; margin-top: 0.25rem;">
+          Drag the slider left or right to see the transformation reveal!
+        </small>
+      </div>
 
-        <!-- Right Pane: Timeline & Review Form -->
-        <div class="detail-reviews-pane">
-          <div class="sidebar-section-title" style="margin-bottom: 0.25rem;">Timeline of Reviews</div>
-          
-          <div class="reviews-list-container">
-            <div *ngIf="!activeCompany.reviews || activeCompany.reviews.length === 0" 
-                 style="text-align: center; padding: 2rem; color: var(--text-secondary); font-size: 0.85rem;">
-              <i class="fa-solid fa-comments" style="font-size: 1.5rem; margin-bottom: 0.5rem; opacity: 0.5;"></i>
-              <p>No honest reviews submitted yet. Be the first to share your experience!</p>
+      <!-- Detail Rating Card Summary -->
+      <div class="detail-rating-card" style="margin-bottom: 0.5rem;">
+        <div class="large-rating-num">{{ activeCompany.averageRating || '0.0' }}</div>
+        <div class="stars-container">
+          <ng-container *ngFor="let type of getStarsArray(activeCompany.averageRating || 0)">
+            <i class="fa-solid fa-star" *ngIf="type === 1"></i>
+            <i class="fa-solid fa-star-half-stroke" *ngIf="type === 0.5"></i>
+            <i class="fa-regular fa-star" *ngIf="type === 0"></i>
+          </ng-container>
+        </div>
+        <div class="rating-count-text">Based on {{ activeCompany.reviewCount }} {{ activeCompany.reviewCount === 1 ? 'Review' : 'Reviews' }}</div>
+      </div>
+
+      <!-- Rating Breakdown -->
+      <div>
+        <div class="sidebar-section-title" style="margin-bottom: 0.75rem;">Genuine Rating Breakdown</div>
+        <div class="breakdown-list">
+          <div class="breakdown-row" *ngFor="let stars of [5, 4, 3, 2, 1]">
+            <span class="breakdown-label">{{ stars }} ★</span>
+            <div class="breakdown-bar-bg">
+              <div class="breakdown-bar-fg" [style.width.%]="getBreakdownPercentage(stars)"></div>
             </div>
-
-            <!-- Loop Reviews -->
-            <div class="review-item" 
-                 *ngFor="let rev of activeCompany.reviews" 
-                 [class.flagged-suspicious]="rev.status === 'FLAGGED'">
-              
-              <div class="review-header">
-                <div class="reviewer-meta">
-                  <div class="reviewer-avatar">{{ rev.reviewerName.substring(0, 1).toUpperCase() }}</div>
-                  <div class="reviewer-name">{{ rev.reviewerName }}</div>
-                </div>
-                
-                <!-- Right Side: Badge & Date Stacked -->
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem;">
-                  <!-- Badges -->
-                  <div class="trust-badge-mini" 
-                       *ngIf="rev.verified" 
-                       style="color: var(--success-color); background: rgba(95, 122, 104, 0.08); border-color: rgba(95, 122, 104, 0.18);">
-                    <i class="fa-solid fa-circle-check"></i> Verified Purchase
-                  </div>
-                  <div class="trust-badge-mini" 
-                       *ngIf="!rev.verified && rev.status !== 'FLAGGED'" 
-                       style="color: var(--text-secondary); background: rgba(120, 113, 108, 0.06); border-color: var(--card-border);">
-                    <i class="fa-solid fa-circle-question"></i> Unverified
-                  </div>
-                  <div class="trust-badge-mini" 
-                       *ngIf="rev.status === 'FLAGGED'" 
-                       style="color: var(--error-color); background: rgba(153, 27, 27, 0.06); border-color: rgba(153, 27, 27, 0.15);">
-                    <i class="fa-solid fa-circle-exclamation"></i> Suspicious
-                  </div>
-                  <span class="review-date">{{ rev.timestamp | date:'mediumDate' }}</span>
-                </div>
-              </div>
-
-              <div style="display: flex; align-items: center; gap: 0.5rem;">
-                <div class="stars-container" style="font-size: 0.75rem;">
-                  <ng-container *ngFor="let type of getStarsArray(rev.rating)">
-                    <i class="fa-solid fa-star" *ngIf="type === 1"></i>
-                    <i class="fa-regular fa-star" *ngIf="type === 0"></i>
-                  </ng-container>
-                </div>
-                <span style="font-size: 0.75rem; font-weight: 600;">{{ rev.rating }}/5</span>
-              </div>
-
-              <p class="review-comment">"{{ rev.comment }}"</p>
-              
-              <!-- Attachment -->
-              <div *ngIf="rev.uploadedInvoiceName" style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
-                <i class="fa-solid fa-paperclip"></i> Invoice Proof: <em>{{ rev.uploadedInvoiceName }}</em>
-              </div>
-
-              <!-- Action buttons (Community Flagging + Admin Actions) -->
-              <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; border-top: 1px dashed var(--card-border); padding-top: 0.5rem;">
-                <button class="card-btn card-btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; height: auto; min-width: 0;" (click)="handleFlagReview(rev)">
-                  <i class="fa-solid fa-flag"></i> Flag ({{ rev.flagCount || 0 }})
-                </button>
-                
-                <!-- Admin Only buttons -->
-                <ng-container *ngIf="currentUser()?.role === 'ADMIN'">
-                  <button *ngIf="!rev.verified" class="card-btn card-btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; height: auto; min-width: 0; background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); color: #10b981;" (click)="handleVerifyReview(rev)">
-                    <i class="fa-solid fa-check"></i> Verify Proof
-                  </button>
-                  <button class="card-btn card-btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; height: auto; min-width: 0; color: #f59e0b; border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.05);" (click)="openAdminEditReview(rev)">
-                    <i class="fa-solid fa-pen-to-square"></i> Edit
-                  </button>
-                  <button class="card-btn card-btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; height: auto; min-width: 0; color: var(--error-color); border-color: rgba(239, 68, 68, 0.2);" (click)="handleDeleteReview(rev)">
-                    <i class="fa-solid fa-trash"></i> Delete
-                  </button>
-                </ng-container>
-              </div>
-
-            </div>
-          </div>
-
-          <!-- WRITE REVIEW (ONLY FOR LOGGED-IN REVIEWERS) -->
-          <div style="border-top: 1px solid var(--card-border); padding-top: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
-            <div style="font-weight: 700; font-size: 0.95rem;">Write an Honest Review</div>
-
-            <div *ngIf="!currentUser() || currentUser()?.role !== 'REVIEWER'" 
-                 style="background: rgba(99,102,241,0.08); padding: 1.25rem; border-radius: 10px; border: 1px solid rgba(99,102,241,0.15); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
-              <i class="fa-solid fa-user-lock" style="font-size: 1.5rem; color: var(--accent-primary);"></i>
-              <p style="font-size: 0.85rem; font-weight: 500;">Please register or log in as a **Reviewer** to submit your feedback.</p>
-              <button class="btn btn-primary" (click)="openAuthModal()" style="padding: 0.4rem 1rem; font-size: 0.8rem; border-radius: 6px; margin-top: 0.25rem;">Log In Now</button>
-            </div>
-
-            <form *ngIf="currentUser()?.role === 'REVIEWER'" (submit)="submitNewReview($event)" style="display: flex; flex-direction: column; gap: 0.75rem;">
-              <div class="form-row">
-                <div class="form-group">
-                  <label>Your Profile Name</label>
-                  <input type="text" [value]="currentUser()?.name" disabled style="background: rgba(255,255,255,0.03);">
-                </div>
-                <div class="form-group">
-                  <label>Your Registered Email</label>
-                  <input type="text" [value]="currentUser()?.email" disabled style="background: rgba(255,255,255,0.03);">
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label>Select Rating *</label>
-                  <div class="interactive-stars">
-                    <i class="fa-regular fa-star" *ngFor="let val of [1,2,3,4,5]" 
-                       [class.fa-solid]="newReview.rating >= val" 
-                       [class.active]="newReview.rating >= val" 
-                       (click)="setFormRating(val)"></i>
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label>Quick Experience Tags (Click to add)</label>
-                  <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.25rem;">
-                    <span class="badge badge-accent" style="cursor: pointer; font-size: 0.65rem;" (click)="addCommentTag('Budget Friendly')">+ Budget Friendly</span>
-                    <span class="badge badge-accent" style="cursor: pointer; font-size: 0.65rem;" (click)="addCommentTag('Great Designs')">+ Great Designs</span>
-                    <span class="badge badge-accent" style="cursor: pointer; font-size: 0.65rem;" (click)="addCommentTag('Timely Delivery')">+ Timely Delivery</span>
-                    <span class="badge badge-accent" style="cursor: pointer; font-size: 0.65rem;" (click)="addCommentTag('Professional')">+ Professional</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="rev-comment">Review Details *</label>
-                <textarea id="rev-comment" name="comment" [(ngModel)]="newReview.comment" rows="2" placeholder="Tell others about your experience..." required></textarea>
-              </div>
-
-              <!-- Upload Invoice Proof -->
-              <div class="form-group">
-                <label>Upload Invoice / Estimate Proof (Optional - Earns "Verified Purchase" Badge)</label>
-                <div id="invoice-dropzone" 
-                     (dragover)="$event.preventDefault()" 
-                     (drop)="$event.preventDefault()"
-                     (click)="invoiceFileInput.click()"
-                     style="border: 1px dashed var(--card-border); padding: 0.75rem; border-radius: 8px; text-align: center; cursor: pointer; background: rgba(255,255,255,0.01); transition: var(--transition-smooth);">
-                  <i class="fa-solid fa-file-invoice" style="font-size: 1.25rem; color: var(--text-secondary); margin-bottom: 0.25rem;"></i>
-                  <p style="font-size: 0.75rem; color: var(--text-secondary);">Click to browse and attach your receipt/invoice PDF or image</p>
-                  
-                  <input type="file" #invoiceFileInput style="display: none;" (change)="onInvoiceSelected($event)">
-                  
-                  <div *ngIf="selectedInvoiceFile" style="margin-top: 0.5rem; font-size: 0.75rem; font-weight: 600; color: var(--success-color); display: flex; align-items: center; justify-content: center; gap: 0.25rem;">
-                    <i class="fa-solid fa-paperclip"></i> <span>{{ selectedInvoiceFile }}</span>
-                    <button type="button" class="close-btn" style="display: inline-flex; width: 16px; height: 16px; font-size: 0.65rem; margin-left: 0.25rem; background: rgba(255,255,255,0.1);" (click)="removeInvoice(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
-                  </div>
-                </div>
-              </div>
-
-              <button type="submit" class="btn btn-primary" style="align-self: flex-end; padding: 0.5rem 1.25rem;">
-                Submit Genuine Review
-              </button>
-            </form>
-
+            <span class="breakdown-value">{{ getBreakdownPercentage(stars) }}%</span>
           </div>
         </div>
       </div>
-    </div>
 
+      <!-- Company Contact Details -->
+      <div class="card-details" style="background: rgba(255,255,255,0.02); padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
+        <div class="card-detail-item">
+          <i class="fa-solid fa-location-dot"></i>
+          <span>{{ activeCompany.localStreet ? activeCompany.localStreet + ', ' : '' }}{{ activeCompany.location }}, {{ activeCompany.city }}, {{ activeCompany.state }}</span>
+        </div>
+        <div class="card-detail-item">
+          <i class="fa-solid fa-phone"></i>
+          <span>{{ activeCompany.contactNumber }}</span>
+        </div>
+        <div class="card-detail-item" style="color: var(--success-color);">
+          <i class="fa-solid fa-circle-check"></i>
+          <span>Genuine Verified Ratings</span>
+        </div>
+      </div>
+
+      <!-- Social Media Links -->
+      <div class="social-links-section" style="display: flex; flex-direction: column; gap: 0.75rem; border-top: 1px solid var(--card-border); padding-top: 1rem;">
+        <div class="sidebar-section-title" style="margin-bottom: 0;">Connect with Us</div>
+        <div class="social-links-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+          <a *ngIf="activeCompany.youtube" [href]="activeCompany.youtube" target="_blank" class="social-link-btn youtube" title="YouTube">
+            <i class="fa-brands fa-youtube"></i>
+            <span>YouTube</span>
+          </a>
+          <a *ngIf="activeCompany.instagram" [href]="activeCompany.instagram" target="_blank" class="social-link-btn instagram" title="Instagram">
+            <i class="fa-brands fa-instagram"></i>
+            <span>Instagram</span>
+          </a>
+          <a *ngIf="activeCompany.facebook" [href]="activeCompany.facebook" target="_blank" class="social-link-btn facebook" title="Facebook">
+            <i class="fa-brands fa-facebook"></i>
+            <span>Facebook</span>
+          </a>
+          <a *ngIf="activeCompany.whatsapp" [href]="activeCompany.whatsapp" target="_blank" class="social-link-btn whatsapp" title="WhatsApp">
+            <i class="fa-brands fa-whatsapp"></i>
+            <span>WhatsApp</span>
+          </a>
+          <div *ngIf="!activeCompany.youtube && !activeCompany.instagram && !activeCompany.facebook && !activeCompany.whatsapp" 
+               style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic;">
+            No social links provided.
+          </div>
+        </div>
+      </div>
+
+    </div>
   </div>
 </div>
 

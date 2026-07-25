@@ -118,6 +118,36 @@ import { CompanyService, InteriorDesignCompany } from '../services/company.servi
                 <input type="text" id="prof-comp-contact" name="contactNumber" [(ngModel)]="companyForm.contactNumber" required>
               </div>
 
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prof-comp-youtube">YouTube Link</label>
+                  <input type="text" id="prof-comp-youtube" name="youtube" [(ngModel)]="companyForm.youtube">
+                </div>
+                <div class="form-group">
+                  <label for="prof-comp-instagram">Instagram Link</label>
+                  <input type="text" id="prof-comp-instagram" name="instagram" [(ngModel)]="companyForm.instagram">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prof-comp-facebook">Facebook Link</label>
+                  <input type="text" id="prof-comp-facebook" name="facebook" [(ngModel)]="companyForm.facebook">
+                </div>
+                <div class="form-group">
+                  <label for="prof-comp-whatsapp">WhatsApp Link</label>
+                  <input type="text" id="prof-comp-whatsapp" name="whatsapp" [(ngModel)]="companyForm.whatsapp">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prof-comp-before-img">Before Image URL (Showcase)</label>
+                  <input type="text" id="prof-comp-before-img" name="beforeImage" [(ngModel)]="companyForm.beforeImage">
+                </div>
+                <div class="form-group">
+                  <label for="prof-comp-after-img">After Image URL (Showcase)</label>
+                  <input type="text" id="prof-comp-after-img" name="afterImage" [(ngModel)]="companyForm.afterImage">
+                </div>
+              </div>
               <div class="form-group">
                 <label for="prof-comp-pwd">Change Password (Leave blank to keep current)</label>
                 <input type="password" id="prof-comp-pwd" name="password" [(ngModel)]="companyForm.password" placeholder="••••••••">
@@ -165,6 +195,12 @@ export class UserProfileModalComponent implements OnInit {
     city: '',
     location: '',
     localStreet: '',
+    youtube: '',
+    instagram: '',
+    facebook: '',
+    whatsapp: '',
+    beforeImage: '',
+    afterImage: '',
     contactNumber: '',
     email: '',
     password: ''
@@ -205,6 +241,12 @@ export class UserProfileModalComponent implements OnInit {
             city: found.city || '',
             location: found.location || '',
             localStreet: found.localStreet || '',
+            youtube: found.youtube || '',
+            instagram: found.instagram || '',
+            facebook: found.facebook || '',
+            whatsapp: found.whatsapp || '',
+            beforeImage: found.beforeImage || '',
+            afterImage: found.afterImage || '',
             contactNumber: found.contactNumber || '',
             email: found.email || this.user!.email || '',
             password: ''
@@ -255,6 +297,12 @@ export class UserProfileModalComponent implements OnInit {
         city: this.companyForm.city,
         location: this.companyForm.location,
         localStreet: this.companyForm.localStreet,
+        youtube: this.companyForm.youtube,
+        instagram: this.companyForm.instagram,
+        facebook: this.companyForm.facebook,
+        whatsapp: this.companyForm.whatsapp,
+        beforeImage: this.companyForm.beforeImage,
+        afterImage: this.companyForm.afterImage,
         contactNumber: this.companyForm.contactNumber,
         password: this.companyForm.password
       };
