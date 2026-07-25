@@ -13,7 +13,7 @@
       <div class="logo-icon">
         <i class="fa-solid fa-compass-drafting"></i>
       </div>
-      <div class="logo-text">Genuine Reviews</div>
+      <div class="logo-text">Design My Interior</div>
     </div>
 
     <div>
@@ -157,62 +157,63 @@
         
         <div class="company-grid">
           <div class="company-card" *ngFor="let comp of filteredCompanies">
-            <div class="card-header">
-              <!-- Company Logo -->
-              <img *ngIf="comp.logo" [src]="comp.logo" class="company-logo" alt="Logo" onerror="this.style.display='none'">
-              <div *ngIf="!comp.logo" class="company-logo-placeholder">{{ comp.name.substring(0, 2).toUpperCase() }}</div>
-              
-              <div class="company-title-info">
+            <div class="card-cover-wrapper">
+              <img *ngIf="comp.logo" [src]="comp.logo" class="card-cover-image" alt="Interior Design Cover" onerror="this.style.display='none'">
+              <div *ngIf="!comp.logo" class="card-cover-placeholder">{{ comp.name.substring(0, 2).toUpperCase() }}</div>
+            </div>
+
+            <div class="card-content">
+              <div class="card-header-row">
                 <h3 class="company-name">{{ comp.name }}</h3>
                 <div class="location-badges">
                   <span class="badge badge-accent">{{ comp.location }}</span>
                   <span class="badge">{{ comp.city }}</span>
                 </div>
               </div>
-            </div>
 
-            <div class="card-rating-row">
-              <div class="stars-container">
-                <!-- Half star handler loop -->
-                <ng-container *ngFor="let type of getStarsArray(comp.averageRating || 0)">
-                  <i class="fa-solid fa-star" *ngIf="type === 1"></i>
-                  <i class="fa-solid fa-star-half-stroke" *ngIf="type === 0.5"></i>
-                  <i class="fa-regular fa-star" *ngIf="type === 0"></i>
-                </ng-container>
+              <div class="card-rating-row">
+                <div class="stars-container">
+                  <!-- Half star handler loop -->
+                  <ng-container *ngFor="let type of getStarsArray(comp.averageRating || 0)">
+                    <i class="fa-solid fa-star" *ngIf="type === 1"></i>
+                    <i class="fa-solid fa-star-half-stroke" *ngIf="type === 0.5"></i>
+                    <i class="fa-regular fa-star" *ngIf="type === 0"></i>
+                  </ng-container>
+                </div>
+                <span class="rating-avg-text">{{ (comp.averageRating || 0) > 0 ? comp.averageRating : 'Unrated' }}</span>
+                <span class="rating-count-text">({{ comp.reviewCount }} {{ comp.reviewCount === 1 ? 'Review' : 'Reviews' }})</span>
               </div>
-              <span class="rating-avg-text">{{ (comp.averageRating || 0) > 0 ? comp.averageRating : 'Unrated' }}</span>
-              <span class="rating-count-text">({{ comp.reviewCount }} {{ comp.reviewCount === 1 ? 'Review' : 'Reviews' }})</span>
-            </div>
 
-            <div class="card-details">
-              <div class="card-detail-item">
-                <i class="fa-solid fa-phone"></i>
-                <span>{{ comp.contactNumber }}</span>
+              <div class="card-details">
+                <div class="card-detail-item">
+                  <i class="fa-solid fa-phone"></i>
+                  <span>{{ comp.contactNumber }}</span>
+                </div>
+                <div class="card-detail-item">
+                  <i class="fa-solid fa-map-pin"></i>
+                  <span>{{ comp.state }}</span>
+                </div>
               </div>
-              <div class="card-detail-item">
-                <i class="fa-solid fa-map-pin"></i>
-                <span>{{ comp.state }}</span>
+
+              <!-- Card Actions -->
+              <div class="card-actions">
+                <button class="card-btn card-btn-secondary" (click)="openDetailsModal(comp)">
+                  <i class="fa-solid fa-circle-info"></i> Details
+                </button>
+                
+                <!-- Review trigger -->
+                <button class="card-btn card-btn-primary" (click)="openWriteReviewFromCard(comp)">
+                  <i class="fa-solid fa-pen-clip"></i> Review
+                </button>
+
+                <!-- Admin Only Edit Company -->
+                <button *ngIf="currentUser()?.role === 'ADMIN'" 
+                        class="card-btn card-btn-secondary" 
+                        (click)="openAdminEditCompany(comp)" 
+                        style="grid-column: span 2; border-color: rgba(180,83,9,0.3); color: #b45309; background: rgba(180,83,9,0.05); margin-top: 0.25rem;">
+                  <i class="fa-solid fa-pen-to-square"></i> Admin Edit Company
+                </button>
               </div>
-            </div>
-
-            <!-- Card Actions -->
-            <div class="card-actions">
-              <button class="card-btn card-btn-secondary" (click)="openDetailsModal(comp)">
-                <i class="fa-solid fa-circle-info"></i> Details
-              </button>
-              
-              <!-- Review trigger -->
-              <button class="card-btn card-btn-primary" (click)="openWriteReviewFromCard(comp)">
-                <i class="fa-solid fa-pen-clip"></i> Review
-              </button>
-
-              <!-- Admin Only Edit Company -->
-              <button *ngIf="currentUser()?.role === 'ADMIN'" 
-                      class="card-btn card-btn-secondary" 
-                      (click)="openAdminEditCompany(comp)" 
-                      style="grid-column: span 2; border-color: rgba(245,158,11,0.3); color: #f59e0b; background: rgba(245,158,11,0.05); margin-top: 0.25rem;">
-                <i class="fa-solid fa-pen-to-square"></i> Admin Edit Company
-              </button>
             </div>
           </div>
         </div>
@@ -310,17 +311,17 @@
                   <!-- Badges -->
                   <div class="trust-badge-mini" 
                        *ngIf="rev.verified" 
-                       style="color: var(--success-color); background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2);">
+                       style="color: var(--success-color); background: rgba(95, 122, 104, 0.08); border-color: rgba(95, 122, 104, 0.18);">
                     <i class="fa-solid fa-circle-check"></i> Verified Purchase
                   </div>
                   <div class="trust-badge-mini" 
                        *ngIf="!rev.verified && rev.status !== 'FLAGGED'" 
-                       style="color: var(--text-secondary); background: rgba(255,255,255,0.05); border-color: var(--card-border);">
+                       style="color: var(--text-secondary); background: rgba(120, 113, 108, 0.06); border-color: var(--card-border);">
                     <i class="fa-solid fa-circle-question"></i> Unverified
                   </div>
                   <div class="trust-badge-mini" 
                        *ngIf="rev.status === 'FLAGGED'" 
-                       style="color: var(--error-color); background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2);">
+                       style="color: var(--error-color); background: rgba(153, 27, 27, 0.06); border-color: rgba(153, 27, 27, 0.15);">
                     <i class="fa-solid fa-circle-exclamation"></i> Suspicious
                   </div>
                   <span class="review-date">{{ rev.timestamp | date:'mediumDate' }}</span>
