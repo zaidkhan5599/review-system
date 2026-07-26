@@ -90,7 +90,92 @@ interface Toast {
       </div>
 
       <main *ngIf="!loading && company" class="details-page-container" style="flex-grow: 1; padding: 0 1rem 3rem 1rem;">
-        
+
+        <!-- Showcase Media Manager (Owner Only Inline Editor) -->
+        <div *ngIf="isOwner()" style="background: var(--card-bg); border: 2px dashed var(--accent-primary); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: var(--shadow-premium);">
+          <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
+            <i class="fa-solid fa-pen-to-square" style="color: var(--accent-primary);"></i> Edit Your Showcase Media & Links
+          </h3>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 1.25rem 0;">
+            As the owner of <strong>{{ company.name }}</strong>, you can configure your video showcase link, project reveal images, and social links directly here on your profile page.
+          </p>
+
+          <form (submit)="saveShowcaseMedia($event)" style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <!-- Video & Whatsapp -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem;">
+              <div class="form-group" style="margin: 0;">
+                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Promo Video Link (Direct MP4 URL)</label>
+                <input type="text" [(ngModel)]="editMedia.promoVideo" name="promoVideo" placeholder="e.g. https://domain.com/video.mp4" style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.02); color: var(--text-primary);">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">WhatsApp Link</label>
+                <input type="text" [(ngModel)]="editMedia.whatsapp" name="whatsapp" placeholder="e.g. https://wa.me/919876543210" style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.02); color: var(--text-primary);">
+              </div>
+            </div>
+
+            <!-- Social Links -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem;">
+              <div class="form-group" style="margin: 0;">
+                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">YouTube Link</label>
+                <input type="text" [(ngModel)]="editMedia.youtube" name="youtube" placeholder="https://youtube.com/..." style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.02); color: var(--text-primary);">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Instagram Link</label>
+                <input type="text" [(ngModel)]="editMedia.instagram" name="instagram" placeholder="https://instagram.com/..." style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.02); color: var(--text-primary);">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Facebook Link</label>
+                <input type="text" [(ngModel)]="editMedia.facebook" name="facebook" placeholder="https://facebook.com/..." style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.02); color: var(--text-primary);">
+              </div>
+            </div>
+
+            <!-- Showcase Images Upload -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 0.25rem;">
+              <!-- Before image upload -->
+              <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary);">Before Renovation Showcase Image</label>
+                <div class="file-upload-wrapper" style="border: 1px dashed var(--card-border); padding: 0.85rem; border-radius: 8px; text-align: center; cursor: pointer; background: rgba(0,0,0,0.02); position: relative; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                  <i class="fa-solid fa-image" style="font-size: 1.35rem; color: var(--text-secondary); margin-bottom: 0.25rem;"></i>
+                  <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">Click to upload Before Image</p>
+                  <input type="file" accept="image/*" (change)="onDetailBeforeSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
+                  
+                  <div *ngIf="editMedia.beforeImage" style="margin-top: 0.75rem; display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--card-border);">
+                    <img [src]="editMedia.beforeImage" style="width: 44px; height: 44px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-border);">
+                    <span style="font-size: 0.75rem; color: var(--success-color); font-weight: 600;">Selected</span>
+                    <button type="button" class="close-btn" style="display: inline-flex; width: 18px; height: 18px; font-size: 0.75rem; background: rgba(255,255,255,0.1);" (click)="removeDetailBefore(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- After image upload -->
+              <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary);">After Design Showcase Image</label>
+                <div class="file-upload-wrapper" style="border: 1px dashed var(--card-border); padding: 0.85rem; border-radius: 8px; text-align: center; cursor: pointer; background: rgba(0,0,0,0.02); position: relative; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                  <i class="fa-solid fa-image" style="font-size: 1.35rem; color: var(--text-secondary); margin-bottom: 0.25rem;"></i>
+                  <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">Click to upload After Image</p>
+                  <input type="file" accept="image/*" (change)="onDetailAfterSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
+                  
+                  <div *ngIf="editMedia.afterImage" style="margin-top: 0.75rem; display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--card-border);">
+                    <img [src]="editMedia.afterImage" style="width: 44px; height: 44px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-border);">
+                    <span style="font-size: 0.75rem; color: var(--success-color); font-weight: 600;">Selected</span>
+                    <button type="button" class="close-btn" style="display: inline-flex; width: 18px; height: 18px; font-size: 0.75rem; background: rgba(255,255,255,0.1);" (click)="removeDetailAfter(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Buttons -->
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 0.5rem; border-top: 1px solid var(--card-border); padding-top: 1rem;">
+              <button type="button" class="btn btn-secondary" (click)="resetShowcaseForm()">Reset</button>
+              <button type="submit" class="btn btn-primary" [disabled]="savingMedia">
+                <i class="fa-solid fa-floppy-disk" *ngIf="!savingMedia"></i>
+                <i class="fa-solid fa-spinner fa-spin" *ngIf="savingMedia"></i>
+                Save Showcase Media
+              </button>
+            </div>
+          </form>
+        </div>
+
         <!-- SECTION 1: Company Profile Hero Card -->
         <div class="details-hero-card">
           <!-- Logo -->
@@ -533,6 +618,95 @@ export class CompanyDetailsComponent implements OnInit {
   toasts: Toast[] = [];
   toastIdCounter = 0;
 
+  // Showcase direct editing (Owner Mode)
+  savingMedia = false;
+  editMedia = {
+    promoVideo: '',
+    beforeImage: '',
+    afterImage: '',
+    youtube: '',
+    instagram: '',
+    facebook: '',
+    whatsapp: ''
+  };
+
+  isOwner(): boolean {
+    const user = this.authService.currentUser();
+    return user?.role === 'COMPANY' && this.company?.email?.toLowerCase() === user?.email?.toLowerCase();
+  }
+
+  onDetailBeforeSelected(event: any) {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.editMedia.beforeImage = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeDetailBefore() {
+    this.editMedia.beforeImage = '';
+  }
+
+  onDetailAfterSelected(event: any) {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.editMedia.afterImage = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeDetailAfter() {
+    this.editMedia.afterImage = '';
+  }
+
+  resetShowcaseForm() {
+    if (this.company) {
+      this.editMedia = {
+        promoVideo: this.company.promoVideo || '',
+        beforeImage: this.company.beforeImage || '',
+        afterImage: this.company.afterImage || '',
+        youtube: this.company.youtube || '',
+        instagram: this.company.instagram || '',
+        facebook: this.company.facebook || '',
+        whatsapp: this.company.whatsapp || ''
+      };
+    }
+  }
+
+  saveShowcaseMedia(event: Event) {
+    event.preventDefault();
+    const payload = {
+      youtube: this.editMedia.youtube,
+      instagram: this.editMedia.instagram,
+      facebook: this.editMedia.facebook,
+      whatsapp: this.editMedia.whatsapp,
+      beforeImage: this.editMedia.beforeImage,
+      afterImage: this.editMedia.afterImage,
+      promoVideo: this.editMedia.promoVideo
+    };
+
+    this.savingMedia = true;
+    this.authService.updateProfile(payload).subscribe({
+      next: () => {
+        this.savingMedia = false;
+        this.showToast('Showcase media updated successfully!', 'success');
+        if (this.company?.id) {
+          this.fetchCompany(this.company.id);
+        }
+      },
+      error: (err) => {
+        this.savingMedia = false;
+        this.showToast(err.error?.error || 'Failed to update showcase media.', 'error');
+      }
+    });
+  }
+
   // Active items
   activeReviewForEdit: Review | null = null;
 
@@ -580,6 +754,15 @@ export class CompanyDetailsComponent implements OnInit {
         console.log('Fetched Company details from API:', data);
         this.company = data;
         this.loading = false;
+        this.editMedia = {
+          promoVideo: data.promoVideo || '',
+          beforeImage: data.beforeImage || '',
+          afterImage: data.afterImage || '',
+          youtube: data.youtube || '',
+          instagram: data.instagram || '',
+          facebook: data.facebook || '',
+          whatsapp: data.whatsapp || ''
+        };
       },
       error: () => {
         this.showToast('Failed to load company details.', 'error');

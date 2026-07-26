@@ -87,14 +87,39 @@ import { CompanyService, InteriorDesignCompany } from '../services/company.servi
                 <input type="text" id="edit-whatsapp" name="whatsapp" [(ngModel)]="editCompany.whatsapp">
               </div>
             </div>
+            <div class="form-group">
+              <label for="edit-promo-video">Promo Video Link (MP4 URL)</label>
+              <input type="text" id="edit-promo-video" name="promoVideo" [(ngModel)]="editCompany.promoVideo" placeholder="e.g. https://domain.com/ad-video.mp4">
+            </div>
+
             <div class="form-row">
               <div class="form-group">
-                <label for="edit-before-img">Before Image URL (Showcase)</label>
-                <input type="text" id="edit-before-img" name="beforeImage" [(ngModel)]="editCompany.beforeImage">
+                <label for="edit-before-file">Before Renovation Image</label>
+                <div class="file-upload-wrapper" style="border: 1px dashed var(--card-border); padding: 0.65rem; border-radius: 8px; text-align: center; cursor: pointer; background: rgba(255,255,255,0.01); position: relative;">
+                  <i class="fa-solid fa-image" style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 0.15rem;"></i>
+                  <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">Upload Before Image</p>
+                  <input type="file" id="edit-before-file" accept="image/*" (change)="onBeforeImageSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
+                  
+                  <div *ngIf="editCompany.beforeImage" style="margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                    <img [src]="editCompany.beforeImage" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-border);">
+                    <span style="font-size: 0.75rem; color: var(--success-color);">Loaded</span>
+                    <button type="button" class="close-btn" style="display: inline-flex; width: 14px; height: 14px; font-size: 0.6rem; background: rgba(255,255,255,0.1);" (click)="removeBeforeImage(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                  </div>
+                </div>
               </div>
               <div class="form-group">
-                <label for="edit-after-img">After Image URL (Showcase)</label>
-                <input type="text" id="edit-after-img" name="afterImage" [(ngModel)]="editCompany.afterImage">
+                <label for="edit-after-file">After Design Image</label>
+                <div class="file-upload-wrapper" style="border: 1px dashed var(--card-border); padding: 0.65rem; border-radius: 8px; text-align: center; cursor: pointer; background: rgba(255,255,255,0.01); position: relative;">
+                  <i class="fa-solid fa-image" style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 0.15rem;"></i>
+                  <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">Upload After Image</p>
+                  <input type="file" id="edit-after-file" accept="image/*" (change)="onAfterImageSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
+                  
+                  <div *ngIf="editCompany.afterImage" style="margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                    <img [src]="editCompany.afterImage" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-border);">
+                    <span style="font-size: 0.75rem; color: var(--success-color);">Loaded</span>
+                    <button type="button" class="close-btn" style="display: inline-flex; width: 14px; height: 14px; font-size: 0.6rem; background: rgba(255,255,255,0.1);" (click)="removeAfterImage(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="form-group">
@@ -122,7 +147,7 @@ export class CompanyEditModalComponent implements OnInit {
   @Output() success = new EventEmitter<void>();
 
   editCompany: InteriorDesignCompany = {
-    name: '', logo: '', state: '', city: '', location: '', localStreet: '', youtube: '', instagram: '', facebook: '', whatsapp: '', beforeImage: '', afterImage: '', contactNumber: '', email: '', password: ''
+    name: '', logo: '', state: '', city: '', location: '', localStreet: '', youtube: '', instagram: '', facebook: '', whatsapp: '', beforeImage: '', afterImage: '', promoVideo: '', contactNumber: '', email: '', password: ''
   };
   errorMessage = '';
 
@@ -144,6 +169,7 @@ export class CompanyEditModalComponent implements OnInit {
       whatsapp: this.company.whatsapp || '',
       beforeImage: this.company.beforeImage || '',
       afterImage: this.company.afterImage || '',
+      promoVideo: this.company.promoVideo || '',
       contactNumber: this.company.contactNumber,
       email: this.company.email,
       password: '' // Keep password empty unless changing
@@ -190,5 +216,35 @@ export class CompanyEditModalComponent implements OnInit {
 
   removeLogo() {
     this.editCompany.logo = '';
+  }
+
+  onBeforeImageSelected(event: any) {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.editCompany.beforeImage = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeBeforeImage() {
+    this.editCompany.beforeImage = '';
+  }
+
+  onAfterImageSelected(event: any) {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.editCompany.afterImage = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeAfterImage() {
+    this.editCompany.afterImage = '';
   }
 }

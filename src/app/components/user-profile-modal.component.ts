@@ -118,36 +118,7 @@ import { CompanyService, InteriorDesignCompany } from '../services/company.servi
                 <input type="text" id="prof-comp-contact" name="contactNumber" [(ngModel)]="companyForm.contactNumber" required>
               </div>
 
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="prof-comp-youtube">YouTube Link</label>
-                  <input type="text" id="prof-comp-youtube" name="youtube" [(ngModel)]="companyForm.youtube">
-                </div>
-                <div class="form-group">
-                  <label for="prof-comp-instagram">Instagram Link</label>
-                  <input type="text" id="prof-comp-instagram" name="instagram" [(ngModel)]="companyForm.instagram">
-                </div>
-              </div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="prof-comp-facebook">Facebook Link</label>
-                  <input type="text" id="prof-comp-facebook" name="facebook" [(ngModel)]="companyForm.facebook">
-                </div>
-                <div class="form-group">
-                  <label for="prof-comp-whatsapp">WhatsApp Link</label>
-                  <input type="text" id="prof-comp-whatsapp" name="whatsapp" [(ngModel)]="companyForm.whatsapp">
-                </div>
-              </div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="prof-comp-before-img">Before Image URL (Showcase)</label>
-                  <input type="text" id="prof-comp-before-img" name="beforeImage" [(ngModel)]="companyForm.beforeImage">
-                </div>
-                <div class="form-group">
-                  <label for="prof-comp-after-img">After Image URL (Showcase)</label>
-                  <input type="text" id="prof-comp-after-img" name="afterImage" [(ngModel)]="companyForm.afterImage">
-                </div>
-              </div>
+
               <div class="form-group">
                 <label for="prof-comp-pwd">Change Password (Leave blank to keep current)</label>
                 <input type="password" id="prof-comp-pwd" name="password" [(ngModel)]="companyForm.password" placeholder="••••••••">
@@ -201,6 +172,7 @@ export class UserProfileModalComponent implements OnInit {
     whatsapp: '',
     beforeImage: '',
     afterImage: '',
+    promoVideo: '',
     contactNumber: '',
     email: '',
     password: ''
@@ -247,6 +219,7 @@ export class UserProfileModalComponent implements OnInit {
             whatsapp: found.whatsapp || '',
             beforeImage: found.beforeImage || '',
             afterImage: found.afterImage || '',
+            promoVideo: found.promoVideo || '',
             contactNumber: found.contactNumber || '',
             email: found.email || this.user!.email || '',
             password: ''
@@ -303,6 +276,7 @@ export class UserProfileModalComponent implements OnInit {
         whatsapp: this.companyForm.whatsapp,
         beforeImage: this.companyForm.beforeImage,
         afterImage: this.companyForm.afterImage,
+        promoVideo: this.companyForm.promoVideo,
         contactNumber: this.companyForm.contactNumber,
         password: this.companyForm.password
       };
@@ -334,5 +308,35 @@ export class UserProfileModalComponent implements OnInit {
 
   removeLogo() {
     this.companyForm.logo = '';
+  }
+
+  onBeforeImageSelected(event: any) {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.companyForm.beforeImage = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeBeforeImage() {
+    this.companyForm.beforeImage = '';
+  }
+
+  onAfterImageSelected(event: any) {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.companyForm.afterImage = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeAfterImage() {
+    this.companyForm.afterImage = '';
   }
 }

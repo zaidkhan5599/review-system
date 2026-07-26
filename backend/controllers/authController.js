@@ -231,8 +231,11 @@ const registerCompany = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Destructure promoVideo from request body
+    const { promoVideo } = req.body;
+
     await dbPool.query(
-      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street, youtube, instagram, facebook, whatsapp, before_image, after_image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street, youtube, instagram, facebook, whatsapp, before_image, after_image, promo_video) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         trimmedName,
         trimmedLogo,
@@ -248,7 +251,8 @@ const registerCompany = async (req, res) => {
         facebook || '',
         whatsapp || '',
         beforeImage || '',
-        afterImage || ''
+        afterImage || '',
+        promoVideo || ''
       ]
     );
 
@@ -315,7 +319,7 @@ const updateProfile = async (req, res) => {
       const token = generateToken({ id: reviewer.id, role: 'REVIEWER', email: reviewer.email });
       return res.json({ ...payload, token, message: 'Profile updated successfully!' });
     } else if (req.user.role === 'COMPANY') {
-      const { logo, state, city, location, contactNumber, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage } = req.body;
+      const { logo, state, city, location, contactNumber, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage, promoVideo } = req.body;
       const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [req.user.id]);
       if (companies.length === 0) {
         return res.status(404).json({ error: 'Company not found.' });
@@ -336,6 +340,7 @@ const updateProfile = async (req, res) => {
       const updateWhatsapp = whatsapp !== undefined ? whatsapp.trim() : company.whatsapp;
       const updateBeforeImage = beforeImage !== undefined ? beforeImage.trim() : company.before_image;
       const updateAfterImage = afterImage !== undefined ? afterImage.trim() : company.after_image;
+      const updatePromoVideo = promoVideo !== undefined ? promoVideo.trim() : company.promo_video;
 
       let updatePass = company.password;
       if (password && password.trim()) {
@@ -347,8 +352,8 @@ const updateProfile = async (req, res) => {
 
       // Email is strictly non-editable (remains company.email)
       await dbPool.query(
-        'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, password = ?, local_street = ?, youtube = ?, instagram = ?, facebook = ?, whatsapp = ?, before_image = ?, after_image = ? WHERE id = ?',
-        [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updatePass, updateLocStreet, updateYoutube, updateInstagram, updateFacebook, updateWhatsapp, updateBeforeImage, updateAfterImage, req.user.id]
+        'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, password = ?, local_street = ?, youtube = ?, instagram = ?, facebook = ?, whatsapp = ?, before_image = ?, after_image = ?, promo_video = ? WHERE id = ?',
+        [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updatePass, updateLocStreet, updateYoutube, updateInstagram, updateFacebook, updateWhatsapp, updateBeforeImage, updateAfterImage, updatePromoVideo, req.user.id]
       );
 
       const payload = {

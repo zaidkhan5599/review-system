@@ -132,9 +132,9 @@ async function initDb() {
         instagram VARCHAR(255),
         facebook VARCHAR(255),
         whatsapp VARCHAR(255),
-        before_image VARCHAR(255),
-        after_image VARCHAR(255),
-        promo_video VARCHAR(255)
+        before_image TEXT,
+        after_image TEXT,
+        promo_video TEXT
       )
     `);
 
@@ -187,9 +187,9 @@ async function initDb() {
         instagram VARCHAR(255),
         facebook VARCHAR(255),
         whatsapp VARCHAR(255),
-        before_image VARCHAR(255),
-        after_image VARCHAR(255),
-        promo_video VARCHAR(255)
+        before_image LONGTEXT,
+        after_image LONGTEXT,
+        promo_video LONGTEXT
       )
     `);
 
@@ -220,7 +220,7 @@ async function initDb() {
   try {
     for (const col of targetColumns) {
       if (dbPool.isPg) {
-        await dbPool.query(`ALTER TABLE companies ADD COLUMN IF NOT EXISTS ${col} VARCHAR(255)`);
+        await dbPool.query(`ALTER TABLE companies ADD COLUMN IF NOT EXISTS ${col} TEXT`);
       } else {
         const [columns] = await dbPool.query(`
           SELECT column_name 
@@ -230,10 +230,21 @@ async function initDb() {
             AND column_name = ?
         `, [col]);
         if (columns.length === 0) {
-          await dbPool.query(`ALTER TABLE companies ADD COLUMN ${col} VARCHAR(255)`);
+          await dbPool.query(`ALTER TABLE companies ADD COLUMN ${col} LONGTEXT`);
           console.log(`Successfully added ${col} column to companies table in MySQL.`);
         }
       }
+    }
+
+    // Alter existing column types to support base64 long text
+    if (dbPool.isPg) {
+      await dbPool.query(`ALTER TABLE companies ALTER COLUMN before_image TYPE TEXT`);
+      await dbPool.query(`ALTER TABLE companies ALTER COLUMN after_image TYPE TEXT`);
+      await dbPool.query(`ALTER TABLE companies ALTER COLUMN promo_video TYPE TEXT`);
+    } else {
+      await dbPool.query(`ALTER TABLE companies MODIFY COLUMN before_image LONGTEXT`);
+      await dbPool.query(`ALTER TABLE companies MODIFY COLUMN after_image LONGTEXT`);
+      await dbPool.query(`ALTER TABLE companies MODIFY COLUMN promo_video LONGTEXT`);
     }
   } catch (migErr) {
     console.warn('Database schema migration warning (columns):', migErr.message);

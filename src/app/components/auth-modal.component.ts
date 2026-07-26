@@ -148,14 +148,39 @@ import { AuthService } from '../services/auth.service';
                   <input type="text" id="comp-whatsapp" name="whatsapp" [(ngModel)]="companyData.whatsapp" placeholder="e.g. https://wa.me/919876543210">
                 </div>
               </div>
+              <div class="form-group">
+                <label for="comp-promo-video">Promo Advertisement Video Link (MP4 URL)</label>
+                <input type="text" id="comp-promo-video" name="promoVideo" [(ngModel)]="companyData.promoVideo" placeholder="e.g. https://domain.com/ad-video.mp4">
+              </div>
+
               <div class="form-row">
                 <div class="form-group">
-                  <label for="comp-before-img">Before Image URL (Showcase)</label>
-                  <input type="text" id="comp-before-img" name="beforeImage" [(ngModel)]="companyData.beforeImage" placeholder="e.g. https://unsplash.com/raw-space-url">
+                  <label for="comp-before-file">Before Renovation Showcase Image</label>
+                  <div class="file-upload-wrapper" style="border: 1px dashed var(--card-border); padding: 0.65rem; border-radius: 8px; text-align: center; cursor: pointer; background: rgba(255,255,255,0.01); position: relative;">
+                    <i class="fa-solid fa-image" style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 0.15rem;"></i>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">Click to upload Before Image</p>
+                    <input type="file" id="comp-before-file" accept="image/*" (change)="onBeforeImageSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
+                    
+                    <div *ngIf="companyData.beforeImage" style="margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                      <img [src]="companyData.beforeImage" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-border);">
+                      <span style="font-size: 0.75rem; color: var(--success-color);">Loaded</span>
+                      <button type="button" class="close-btn" style="display: inline-flex; width: 14px; height: 14px; font-size: 0.6rem; background: rgba(255,255,255,0.1);" (click)="removeBeforeImage(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                  </div>
                 </div>
                 <div class="form-group">
-                  <label for="comp-after-img">After Image URL (Showcase)</label>
-                  <input type="text" id="comp-after-img" name="afterImage" [(ngModel)]="companyData.afterImage" placeholder="e.g. https://unsplash.com/finished-design-url">
+                  <label for="comp-after-file">After Design Showcase Image</label>
+                  <div class="file-upload-wrapper" style="border: 1px dashed var(--card-border); padding: 0.65rem; border-radius: 8px; text-align: center; cursor: pointer; background: rgba(255,255,255,0.01); position: relative;">
+                    <i class="fa-solid fa-image" style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 0.15rem;"></i>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">Click to upload After Image</p>
+                    <input type="file" id="comp-after-file" accept="image/*" (change)="onAfterImageSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
+                    
+                    <div *ngIf="companyData.afterImage" style="margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                      <img [src]="companyData.afterImage" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-border);">
+                      <span style="font-size: 0.75rem; color: var(--success-color);">Loaded</span>
+                      <button type="button" class="close-btn" style="display: inline-flex; width: 14px; height: 14px; font-size: 0.6rem; background: rgba(255,255,255,0.1);" (click)="removeAfterImage(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                  </div>
                 </div>
               </div>
               <div class="form-group">
@@ -206,6 +231,7 @@ export class AuthModalComponent {
     whatsapp: '',
     beforeImage: '',
     afterImage: '',
+    promoVideo: '',
     contactNumber: '',
     email: '',
     password: ''
@@ -346,7 +372,7 @@ export class AuthModalComponent {
         this.loginData.password = this.companyData.password;
         this.activeTab = 'login';
         this.companyData = {
-          name: '', logo: '', state: '', city: '', location: '', localStreet: '', youtube: '', instagram: '', facebook: '', whatsapp: '', beforeImage: '', afterImage: '', contactNumber: '', email: '', password: ''
+          name: '', logo: '', state: '', city: '', location: '', localStreet: '', youtube: '', instagram: '', facebook: '', whatsapp: '', beforeImage: '', afterImage: '', promoVideo: '', contactNumber: '', email: '', password: ''
         };
         this.errorMessage = 'Company registration successful! Please log in.';
       },
@@ -369,5 +395,35 @@ export class AuthModalComponent {
 
   removeLogo() {
     this.companyData.logo = '';
+  }
+
+  onBeforeImageSelected(event: any) {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.companyData.beforeImage = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeBeforeImage() {
+    this.companyData.beforeImage = '';
+  }
+
+  onAfterImageSelected(event: any) {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.companyData.afterImage = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeAfterImage() {
+    this.companyData.afterImage = '';
   }
 }
