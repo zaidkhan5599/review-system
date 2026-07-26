@@ -254,8 +254,19 @@ async function initDb() {
          OR after_image IS NULL OR after_image = ''
          OR promo_video IS NULL OR promo_video = ''
     `);
+
+    // Upgrade legacy HTTP Unsplash URLs to secure HTTPS (fixes mixed-content broken images on Vercel)
+    await dbPool.query(`
+      UPDATE companies 
+      SET logo = REPLACE(logo, 'http://images.unsplash.com', 'https://images.unsplash.com'),
+          before_image = REPLACE(before_image, 'http://images.unsplash.com', 'https://images.unsplash.com'),
+          after_image = REPLACE(after_image, 'http://images.unsplash.com', 'https://images.unsplash.com')
+      WHERE logo LIKE 'http://images.unsplash.com%'
+         OR before_image LIKE 'http://images.unsplash.com%'
+         OR after_image LIKE 'http://images.unsplash.com%'
+    `);
   } catch (updErr) {
-    console.warn('Could not update demo links and images:', updErr.message);
+    console.warn('Could not update demo links and images or run SSL migration:', updErr.message);
   }
 
   // Seed sample data if database is empty
