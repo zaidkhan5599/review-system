@@ -10,6 +10,7 @@ const { authMiddleware } = require('../middleware/auth');
 router.get('/', companyController.getAllCompanies);
 router.get('/search', companyController.searchCompanies);
 router.get('/contact/:name', companyController.getContactNumber);
+router.get('/:id', companyController.getCompanyById);
 
 // Protected routes (require auth token, checked inside controller)
 router.post('/:id/reviews', authMiddleware, companyController.addReview);

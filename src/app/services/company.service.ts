@@ -14,6 +14,7 @@ export interface Review {
   flagCount?: number;
   verified?: boolean;
   status?: string;
+  reviewerId?: number;
 }
 
 export interface InteriorDesignCompany {
@@ -30,6 +31,7 @@ export interface InteriorDesignCompany {
   whatsapp?: string;
   beforeImage?: string;
   afterImage?: string;
+  promoVideo?: string;
   contactNumber: string;
   reviews?: Review[];
   averageRating?: number;
@@ -52,6 +54,10 @@ export class CompanyService {
   getAllCompanies(): Observable<InteriorDesignCompany[]> {
     // We use the management endpoint which returns all companies
     return this.http.get<InteriorDesignCompany[]>(this.managementApiUrl);
+  }
+
+  getCompanyById(id: number): Observable<InteriorDesignCompany> {
+    return this.http.get<InteriorDesignCompany>(`${this.companiesApiUrl}/${id}`);
   }
 
   addCompany(company: InteriorDesignCompany): Observable<any> {

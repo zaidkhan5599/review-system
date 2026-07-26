@@ -71,6 +71,7 @@ const formatCompany = (c, reviews = []) => {
     whatsapp: c.whatsapp,
     beforeImage: c.before_image,
     afterImage: c.after_image,
+    promoVideo: c.promo_video || 'https://assets.mixkit.co/videos/preview/mixkit-kitchen-interior-design-with-wooden-details-42036-large.mp4',
     contactNumber: c.contact_number,
     email: c.email,
     reviews: reviews
@@ -104,6 +105,25 @@ const getAllCompanies = async (req, res) => {
     return res.json(formattedCompanies);
   } catch (error) {
     console.error('Error fetching companies:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// GET /api/companies/:id
+const getCompanyById = async (req, res) => {
+  const { id } = req.params;
+  const targetId = parseInt(id, 10);
+  const dbPool = await getPool();
+  try {
+    const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [targetId]);
+    if (companies.length === 0) {
+      return res.status(404).json({ error: 'Company not found with ID: ' + targetId });
+    }
+    const reviewsMap = await getReviewsForCompanies(dbPool, [targetId]);
+    const formatted = formatCompany(companies[0], reviewsMap[targetId]);
+    return res.json(formatted);
+  } catch (error) {
+    console.error('Error fetching company:', error);
     return res.status(500).json({ error: 'Internal server error' });
   }
 };
@@ -168,7 +188,7 @@ const addCompany = async (req, res) => {
     return res.status(403).json({ error: 'Access denied. Only registered companies or admins can add companies.' });
   }
   
-  const { name, logo, state, city, location, contactNumber, email, password, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage } = req.body;
+  const { name, logo, state, city, location, contactNumber, email, password, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage, promoVideo } = req.body;
   if (!name || !state || !city || !location || !localStreet || !contactNumber) {
     return res.status(400).json({ error: 'Missing required company fields.' });
   }
@@ -177,8 +197,8 @@ const addCompany = async (req, res) => {
   try {
     const hashedPass = password ? await bcrypt.hash(password, 10) : null;
     await dbPool.query(
-      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street, youtube, instagram, facebook, whatsapp, before_image, after_image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [name, logo || '', state, city, location, contactNumber, email || null, hashedPass, localStreet, youtube || '', instagram || '', facebook || '', whatsapp || '', beforeImage || '', afterImage || '']
+      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street, youtube, instagram, facebook, whatsapp, before_image, after_image, promo_video) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [name, logo || '', state, city, location, contactNumber, email || null, hashedPass, localStreet, youtube || '', instagram || '', facebook || '', whatsapp || '', beforeImage || '', afterImage || '', promoVideo || '']
     );
     return res.json({ message: 'Company added successfully!' });
   } catch (error) {
@@ -196,7 +216,7 @@ const updateCompany = async (req, res) => {
     return res.status(403).json({ error: 'Access denied. You can only update your own company profile.' });
   }
 
-  const { name, logo, state, city, location, contactNumber, email, password, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage } = req.body;
+  const { name, logo, state, city, location, contactNumber, email, password, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage, promoVideo } = req.body;
   const dbPool = await getPool();
   try {
     const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [targetId]);
@@ -218,6 +238,7 @@ const updateCompany = async (req, res) => {
     const updateWhatsapp = whatsapp !== undefined ? whatsapp.trim() : company.whatsapp;
     const updateBeforeImage = beforeImage !== undefined ? beforeImage.trim() : company.before_image;
     const updateAfterImage = afterImage !== undefined ? afterImage.trim() : company.after_image;
+    const updatePromoVideo = promoVideo !== undefined ? promoVideo.trim() : company.promo_video;
     
     const updateContact = contactNumber !== undefined ? contactNumber.trim() : company.contact_number;
     
@@ -230,8 +251,8 @@ const updateCompany = async (req, res) => {
     }
     
     await dbPool.query(
-      'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, email = ?, password = ?, local_street = ?, youtube = ?, instagram = ?, facebook = ?, whatsapp = ?, before_image = ?, after_image = ? WHERE id = ?',
-      [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updateEmail, updatePass, updateLocStreet, updateYoutube, updateInstagram, updateFacebook, updateWhatsapp, updateBeforeImage, updateAfterImage, id]
+      'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, email = ?, password = ?, local_street = ?, youtube = ?, instagram = ?, facebook = ?, whatsapp = ?, before_image = ?, after_image = ?, promo_video = ? WHERE id = ?',
+      [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updateEmail, updatePass, updateLocStreet, updateYoutube, updateInstagram, updateFacebook, updateWhatsapp, updateBeforeImage, updateAfterImage, updatePromoVideo, id]
     );
     
     const [updated] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [id]);
@@ -544,6 +565,7 @@ const updateReview = async (req, res) => {
 
 module.exports = {
   getAllCompanies,
+  getCompanyById,
   searchCompanies,
   getContactNumber,
   addCompany,

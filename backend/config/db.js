@@ -133,7 +133,8 @@ async function initDb() {
         facebook VARCHAR(255),
         whatsapp VARCHAR(255),
         before_image VARCHAR(255),
-        after_image VARCHAR(255)
+        after_image VARCHAR(255),
+        promo_video VARCHAR(255)
       )
     `);
 
@@ -187,7 +188,8 @@ async function initDb() {
         facebook VARCHAR(255),
         whatsapp VARCHAR(255),
         before_image VARCHAR(255),
-        after_image VARCHAR(255)
+        after_image VARCHAR(255),
+        promo_video VARCHAR(255)
       )
     `);
 
@@ -214,7 +216,7 @@ async function initDb() {
   }
 
   // Schema Migration: Add local_street, social, and before/after image columns if not exists
-  const targetColumns = ['local_street', 'youtube', 'instagram', 'facebook', 'whatsapp', 'before_image', 'after_image'];
+  const targetColumns = ['local_street', 'youtube', 'instagram', 'facebook', 'whatsapp', 'before_image', 'after_image', 'promo_video'];
   try {
     for (const col of targetColumns) {
       if (dbPool.isPg) {
@@ -246,9 +248,11 @@ async function initDb() {
           facebook = COALESCE(NULLIF(facebook, ''), 'https://facebook.com'),
           whatsapp = COALESCE(NULLIF(whatsapp, ''), 'https://wa.me/919876543210'),
           before_image = COALESCE(NULLIF(before_image, ''), 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80'),
-          after_image = COALESCE(NULLIF(after_image, ''), 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80')
+          after_image = COALESCE(NULLIF(after_image, ''), 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'),
+          promo_video = COALESCE(NULLIF(promo_video, ''), 'https://assets.mixkit.co/videos/preview/mixkit-kitchen-interior-design-with-wooden-details-42036-large.mp4')
       WHERE before_image IS NULL OR before_image = ''
          OR after_image IS NULL OR after_image = ''
+         OR promo_video IS NULL OR promo_video = ''
     `);
   } catch (updErr) {
     console.warn('Could not update demo links and images:', updErr.message);

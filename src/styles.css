@@ -1301,3 +1301,53 @@ input:focus, textarea:focus, select:focus {
     from { transform: translateX(100px); opacity: 0; }
     to { transform: translateX(0); opacity: 1; }
 }
+
+/* Routed Company Details Page - New Responsive Layout */
+.details-page-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    width: 100%;
+}
+
+.details-hero-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 2rem;
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+    box-shadow: var(--shadow-premium);
+}
+
+.details-grid-two-col {
+    display: grid;
+    grid-template-columns: 1.250fr 1fr;
+    gap: 2rem;
+}
+
+.reviews-section-layout {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 2.5rem;
+    border-top: 1px solid var(--card-border);
+    padding-top: 2rem;
+}
+
+@media (max-width: 850px) {
+    .details-hero-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1.5rem;
+    }
+    .details-grid-two-col {
+        grid-template-columns: 1fr;
+    }
+    .reviews-section-layout {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+}
