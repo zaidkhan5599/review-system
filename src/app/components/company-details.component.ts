@@ -279,11 +279,7 @@ interface Toast {
             <small style="font-size: 0.75rem; color: var(--text-secondary); text-align: center; display: block; margin-top: 0.25rem;">
               Drag the slider to see the transformation reveal!
             </small>
-            <small style="font-size: 0.65rem; color: var(--text-secondary); word-break: break-all; display: block; text-align: center; margin-top: 0.5rem; opacity: 0.55;">
-              Debug Image URLs:
-              <br><strong>Before:</strong> {{ company.beforeImage }}
-              <br><strong>After:</strong> {{ company.afterImage }}
-            </small>
+
           </div>
 
           <!-- Ratings Summary & Breakdown -->

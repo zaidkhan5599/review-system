@@ -23,7 +23,8 @@ app.use(
   })
 );
 
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Auto-initialize DB schema (creates tables and seeds data on first request if not already done)
 let dbInitialized = false;
