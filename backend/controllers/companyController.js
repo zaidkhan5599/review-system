@@ -74,7 +74,11 @@ const formatCompany = (c, reviews = []) => {
     promoVideo: c.promo_video || 'https://assets.mixkit.co/videos/preview/mixkit-kitchen-interior-design-with-wooden-details-42036-large.mp4',
     contactNumber: c.contact_number,
     email: c.email,
-    reviews: reviews
+    reviews: reviews,
+    description: c.description || '',
+    extraVideo1: c.extra_video_1 || '',
+    extraVideo2: c.extra_video_2 || '',
+    extraVideo3: c.extra_video_3 || ''
   };
 
   const verifiedReviews = company.reviews.filter(r => r.verified);
@@ -188,7 +192,7 @@ const addCompany = async (req, res) => {
     return res.status(403).json({ error: 'Access denied. Only registered companies or admins can add companies.' });
   }
   
-  const { name, logo, state, city, location, contactNumber, email, password, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage, promoVideo } = req.body;
+  const { name, logo, state, city, location, contactNumber, email, password, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage, promoVideo, description, extraVideo1, extraVideo2, extraVideo3 } = req.body;
   if (!name || !state || !city || !location || !localStreet || !contactNumber) {
     return res.status(400).json({ error: 'Missing required company fields.' });
   }
@@ -197,8 +201,8 @@ const addCompany = async (req, res) => {
   try {
     const hashedPass = password ? await bcrypt.hash(password, 10) : null;
     await dbPool.query(
-      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street, youtube, instagram, facebook, whatsapp, before_image, after_image, promo_video) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [name, logo || '', state, city, location, contactNumber, email || null, hashedPass, localStreet, youtube || '', instagram || '', facebook || '', whatsapp || '', beforeImage || '', afterImage || '', promoVideo || '']
+      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street, youtube, instagram, facebook, whatsapp, before_image, after_image, promo_video, description, extra_video_1, extra_video_2, extra_video_3) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [name, logo || '', state, city, location, contactNumber, email || null, hashedPass, localStreet, youtube || '', instagram || '', facebook || '', whatsapp || '', beforeImage || '', afterImage || '', promoVideo || '', description || '', extraVideo1 || '', extraVideo2 || '', extraVideo3 || '']
     );
     return res.json({ message: 'Company added successfully!' });
   } catch (error) {
@@ -216,7 +220,7 @@ const updateCompany = async (req, res) => {
     return res.status(403).json({ error: 'Access denied. You can only update your own company profile.' });
   }
 
-  const { name, logo, state, city, location, contactNumber, email, password, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage, promoVideo } = req.body;
+  const { name, logo, state, city, location, contactNumber, email, password, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage, promoVideo, description, extraVideo1, extraVideo2, extraVideo3 } = req.body;
   const dbPool = await getPool();
   try {
     const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [targetId]);
@@ -239,6 +243,10 @@ const updateCompany = async (req, res) => {
     const updateBeforeImage = beforeImage !== undefined ? beforeImage.trim() : company.before_image;
     const updateAfterImage = afterImage !== undefined ? afterImage.trim() : company.after_image;
     const updatePromoVideo = promoVideo !== undefined ? promoVideo.trim() : company.promo_video;
+    const updateDescription = description !== undefined ? description.trim() : company.description;
+    const updateExtraVideo1 = extraVideo1 !== undefined ? extraVideo1.trim() : company.extra_video_1;
+    const updateExtraVideo2 = extraVideo2 !== undefined ? extraVideo2.trim() : company.extra_video_2;
+    const updateExtraVideo3 = extraVideo3 !== undefined ? extraVideo3.trim() : company.extra_video_3;
     
     const updateContact = contactNumber !== undefined ? contactNumber.trim() : company.contact_number;
     
@@ -251,8 +259,8 @@ const updateCompany = async (req, res) => {
     }
     
     await dbPool.query(
-      'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, email = ?, password = ?, local_street = ?, youtube = ?, instagram = ?, facebook = ?, whatsapp = ?, before_image = ?, after_image = ?, promo_video = ? WHERE id = ?',
-      [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updateEmail, updatePass, updateLocStreet, updateYoutube, updateInstagram, updateFacebook, updateWhatsapp, updateBeforeImage, updateAfterImage, updatePromoVideo, id]
+      'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, email = ?, password = ?, local_street = ?, youtube = ?, instagram = ?, facebook = ?, whatsapp = ?, before_image = ?, after_image = ?, promo_video = ?, description = ?, extra_video_1 = ?, extra_video_2 = ?, extra_video_3 = ? WHERE id = ?',
+      [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updateEmail, updatePass, updateLocStreet, updateYoutube, updateInstagram, updateFacebook, updateWhatsapp, updateBeforeImage, updateAfterImage, updatePromoVideo, updateDescription, updateExtraVideo1, updateExtraVideo2, updateExtraVideo3, id]
     );
     
     const [updated] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [id]);

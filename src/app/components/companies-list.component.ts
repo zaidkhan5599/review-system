@@ -45,220 +45,225 @@ interface Toast {
   ],
   template: `
     <div class="app-container">
-      <!-- Floating Sidebar Toggle Arrow Button -->
-      <button class="sidebar-toggle-btn" 
-              [class.collapsed]="isSidebarCollapsed" 
-              (click)="toggleSidebar()" 
-              [attr.title]="isSidebarCollapsed ? 'Expand Location Explorer' : 'Collapse Location Explorer'">
-        <i class="fa-solid" [class.fa-chevron-left]="!isSidebarCollapsed" [class.fa-chevron-right]="isSidebarCollapsed"></i>
-      </button>
-
-      <!-- SIDEBAR: Location Tree -->
-      <aside [class.collapsed]="isSidebarCollapsed">
-        <div class="logo-area">
-          <div class="logo-icon">
-            <i class="fa-solid fa-compass-drafting"></i>
+      <!-- TOP NAV / NAVBAR -->
+      <header class="main-navbar">
+        <a class="nav-logo" (click)="resetAllFilters()">
+          <div class="nav-logo-icon">
+            <i class="fa-solid fa-house"></i>
           </div>
-          <div class="logo-text">Design My Interior</div>
-        </div>
+          <span class="nav-logo-text">Design My Interior</span>
+        </a>
 
-        <div>
-          <div class="sidebar-section-title">Location Explorer</div>
-          <button class="reset-filter-btn" (click)="clearLocationFilter()">
-            <i class="fa-solid fa-globe"></i> All Locations
+        <div class="nav-actions">
+          <button class="btn-search" (click)="focusSearchInput()">
+            <i class="fa-solid fa-magnifying-glass"></i> Search
           </button>
 
-          <div class="location-tree" style="margin-top: 1.25rem;">
-            <!-- Loop States -->
-            <div class="tree-node" *ngFor="let state of locationTree">
-              <div class="node-header" 
-                   [class.active]="locationFilter.state === state.name && !locationFilter.city"
-                   [class.expanded]="state.expanded"
-                   (click)="state.expanded = !state.expanded; selectLocation(state.name)">
-                <div class="node-label">
-                  <i class="fa-solid fa-chevron-right"></i>
-                  <span>{{ state.name }}</span>
-                </div>
-                <span class="node-count">{{ state.count }}</span>
+          <!-- Guest State -->
+          <ng-container *ngIf="!currentUser()">
+            <button class="btn-login" (click)="openAuthModal()">Log In</button>
+          </ng-container>
+
+          <!-- Logged-in State -->
+          <ng-container *ngIf="currentUser() as user">
+            <div class="nav-user-widget">
+              <div class="user-avatar-main" style="cursor: pointer;" (click)="openProfileModal()" title="View Profile">
+                {{ user.name.substring(0, 1).toUpperCase() }}
               </div>
-
-              <!-- Loop Cities under State -->
-              <div class="node-children" *ngIf="state.expanded">
-                <div class="tree-node" *ngFor="let city of state.cities">
-                  <div class="node-header" 
-                       [class.active]="locationFilter.state === state.name && locationFilter.city === city.name && !locationFilter.location"
-                       [class.expanded]="city.expanded"
-                       (click)="city.expanded = !city.expanded; selectLocation(state.name, city.name); $event.stopPropagation()">
-                    <div class="node-label">
-                      <i class="fa-solid fa-chevron-right"></i>
-                      <span>{{ city.name }}</span>
-                    </div>
-                    <span class="node-count">{{ city.count }}</span>
-                  </div>
-
-                  <!-- Loop Locations under City -->
-                  <div class="node-children" *ngIf="city.expanded">
-                    <div class="node-header" 
-                         *ngFor="let loc of city.locations"
-                         [class.active]="locationFilter.state === state.name && locationFilter.city === city.name && locationFilter.location === loc.name"
-                         (click)="selectLocation(state.name, city.name, loc.name); $event.stopPropagation()"
-                         style="padding-left: 1rem;">
-                      <div class="node-label">
-                        <i class="fa-solid fa-location-dot" style="font-size: 0.75rem;"></i>
-                        <span>{{ loc.name }}</span>
-                      </div>
-                      <span class="node-count" style="background: rgba(99, 102, 241, 0.08); color: #818cf8;">{{ loc.count }}</span>
-                    </div>
-                  </div>
-
-                </div>
-              </div>
+              
+              <button *ngIf="user.role === 'ADMIN'" 
+                      class="btn btn-secondary" 
+                      style="padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: 9999px;" 
+                      (click)="openAdminReviewersModal()">
+                <i class="fa-solid fa-users-gear"></i> Admins
+              </button>
+              
+              <button *ngIf="user.role === 'REVIEWER' || user.role === 'COMPANY'" 
+                      class="btn btn-secondary" 
+                      style="padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: 9999px;" 
+                      (click)="openProfileModal()">
+                <i class="fa-solid fa-user-pen"></i> Profile
+              </button>
+              
+              <button class="btn btn-secondary" 
+                      style="padding: 0.35rem 0.5rem; font-size: 0.75rem; border-radius: 9999px;" 
+                      (click)="logout()" 
+                      title="Log Out">
+                <i class="fa-solid fa-right-from-bracket"></i>
+              </button>
             </div>
-          </div>
+          </ng-container>
         </div>
-      </aside>
+      </header>
 
       <!-- MAIN WORKSPACE -->
       <main>
-        <!-- TOP HEADER -->
-        <div class="main-header">
-          <div class="title-group">
-            <h1>{{ getLocationHeader() }}</h1>
-            <p>Explore verified genuine reviews for interior design service providers.</p>
-          </div>
+        <!-- HERO SECTION -->
+        <section class="hero-container">
+          <div class="hero-content">
+            <h1 class="hero-title">Find the right<br>Interior Designer.</h1>
+            <p class="hero-subtitle">Verified professionals across India.</p>
 
-          <!-- Authentication Widget / Header Controls -->
-          <div class="action-group">
-            <!-- Guest State -->
-            <ng-container *ngIf="!currentUser()">
-              <button class="btn btn-secondary" (click)="openAuthModal()">
-                <i class="fa-solid fa-user-plus"></i> Register / Log In
-              </button>
-            </ng-container>
-
-            <!-- Logged-in State -->
-            <ng-container *ngIf="currentUser() as user">
-              <div class="user-widget">
-                <div class="user-avatar-main">{{ user.name.substring(0, 1).toUpperCase() }}</div>
-                <div style="display: flex; flex-direction: column;">
-                  <span style="font-size: 0.85rem; font-weight: 600;">{{ user.name }}</span>
-                  <span class="user-badge" style="width: fit-content; margin-top: 0.15rem;">{{ user.role }}</span>
-                </div>
-                <!-- Admin Only Manage Reviewers Action Button -->
-                <button *ngIf="user.role === 'ADMIN'" 
-                        class="btn btn-secondary" 
-                        style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px; border-color: rgba(99, 102, 241, 0.4); color: var(--primary-accent); background: rgba(99, 102, 241, 0.08);" 
-                        (click)="openAdminReviewersModal()">
-                  <i class="fa-solid fa-users-gear"></i> Manage Reviewers
-                </button>
-                <!-- Reviewer & Company Edit Profile Button -->
-                <button *ngIf="user.role === 'REVIEWER' || user.role === 'COMPANY'" 
-                        class="btn btn-secondary" 
-                        style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px; border-color: rgba(99, 102, 241, 0.4); color: var(--primary-accent); background: rgba(99, 102, 241, 0.08);" 
-                        (click)="openProfileModal()">
-                  <i class="fa-solid fa-user-pen"></i> Edit Profile
-                </button>
-                <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px;" (click)="logout()">
-                  <i class="fa-solid fa-right-from-bracket"></i> Log Out
-                </button>
-              </div>
-            </ng-container>
-          </div>
-        </div>
-
-        <!-- TOOLBAR (Search & Filters) -->
-        <div class="toolbar">
-          <div class="search-container">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" [(ngModel)]="searchFilter" (input)="applyFilters()" class="search-input" placeholder="Search provider by name...">
-          </div>
-
-          <div class="rating-filters">
-            <span class="filter-label">Filter by Rating:</span>
-            <button class="filter-pill" [class.active]="ratingFilter === 0" (click)="setRatingFilter(0)">All Ratings</button>
-            <button class="filter-pill" [class.active]="ratingFilter === 4" (click)="setRatingFilter(4)">4.0 ★ & Above</button>
-            <button class="filter-pill" [class.active]="ratingFilter === 5" (click)="setRatingFilter(5)">5.0 ★ Only</button>
-          </div>
-        </div>
-
-        <!-- COMPANIES LISTING -->
-        <div *ngIf="filteredCompanies.length === 0" class="empty-state">
-          <i class="fa-solid fa-folder-open"></i>
-          <h3>No Results Found</h3>
-          <p>We couldn't find any interior design companies matching your filters. Try clearing your queries or selecting another location.</p>
-          <button class="btn btn-secondary" (click)="resetAllFilters()">Clear All Filters</button>
-        </div>
-
-        <div *ngIf="filteredCompanies.length > 0" style="display: flex; flex-direction: column; gap: 2rem;">
-          <div class="group-section">
-            <div class="group-header">
-              <i class="fa-solid fa-map-location-dot"></i>
-              <h2>All Service Providers</h2>
-              <span>({{ filteredCompanies.length }} providers listed)</span>
+            <div class="hero-search-wrapper">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" 
+                     id="heroSearchInput"
+                     [(ngModel)]="searchFilter" 
+                     (input)="applyFilters()" 
+                     class="hero-search-input" 
+                     placeholder="Search by company or city...">
             </div>
-            
-            <div class="company-grid">
-              <div class="company-card" *ngFor="let comp of filteredCompanies">
-                <div class="card-cover-wrapper">
-                  <img *ngIf="comp.logo" [src]="comp.logo" class="card-cover-image" alt="Interior Design Cover" onerror="this.style.display='none'">
-                  <div *ngIf="!comp.logo" class="card-cover-placeholder">{{ comp.name.substring(0, 2).toUpperCase() }}</div>
+
+            <!-- Location Pills selection -->
+            <div class="hero-pills">
+              <button class="hero-pill" 
+                      [class.active]="!locationFilter.state" 
+                      (click)="clearLocationFilter()">All</button>
+              <button class="hero-pill" 
+                      [class.active]="locationFilter.state === 'Delhi'" 
+                      (click)="selectLocation('Delhi', 'New Delhi')">Delhi</button>
+              <button class="hero-pill" 
+                      [class.active]="locationFilter.city === 'Mumbai'" 
+                      (click)="selectLocation('Maharashtra', 'Mumbai')">Mumbai</button>
+              <button class="hero-pill" 
+                      [class.active]="locationFilter.city === 'Pune'" 
+                      (click)="selectLocation('Maharashtra', 'Pune')">Pune</button>
+              <button class="hero-pill" 
+                      [class.active]="locationFilter.city === 'Bangalore'" 
+                      (click)="selectLocation('Karnataka', 'Bangalore')">Bangalore</button>
+              <button class="hero-pill" 
+                      [class.active]="locationFilter.city === 'Hyderabad'" 
+                      (click)="selectLocation('Telangana', 'Hyderabad')">Hyderabad</button>
+              <button class="hero-pill" 
+                      [class.active]="locationFilter.city === 'Kolkata'" 
+                      (click)="selectLocation('West Bengal', 'Kolkata')">Kolkata</button>
+            </div>
+          </div>
+
+          <div class="hero-image-wrapper">
+            <img src="/hero_interior.png" class="hero-image" alt="Design My Interior Hero Living Room">
+          </div>
+        </section>
+
+        <!-- FEATURED COMPANIES SECTION -->
+        <section class="featured-section">
+          <div class="featured-header-row">
+            <div class="featured-title-group">
+              <h2 class="featured-title">Featured Interior Design Companies</h2>
+              <p class="featured-subtitle">Handpicked and verified for quality and excellence.</p>
+            </div>
+            <a class="featured-view-all" (click)="resetAllFilters()" style="cursor: pointer;">
+              View all companies &rarr;
+            </a>
+          </div>
+
+          <!-- Empty state when no results -->
+          <div *ngIf="filteredCompanies.length === 0" class="empty-state">
+            <i class="fa-solid fa-folder-open"></i>
+            <h3>No Results Found</h3>
+            <p>We couldn't find any interior design companies matching your filters. Try clearing your queries or selecting another location.</p>
+            <button class="btn btn-secondary" (click)="resetAllFilters()">Clear All Filters</button>
+          </div>
+
+          <!-- Companies list grid -->
+          <div class="companies-grid" *ngIf="filteredCompanies.length > 0">
+            <div class="company-card-new" *ngFor="let comp of filteredCompanies">
+              <div class="card-image-wrapper-new" (click)="navigateToDetails(comp.id)" style="cursor: pointer;">
+                <img *ngIf="comp.logo" [src]="comp.logo" class="card-image-new" alt="Interior Design project cover" onerror="this.style.display='none'">
+                <div *ngIf="!comp.logo" class="card-cover-placeholder" style="width:100%; height:100%; background: var(--accent-gradient); color: white; display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-weight: 700;">
+                  {{ comp.name.substring(0, 2).toUpperCase() }}
+                </div>
+              </div>
+
+              <div class="card-body-new">
+                <a class="card-title-new" (click)="navigateToDetails(comp.id)" style="cursor: pointer;">
+                  {{ comp.name }}
+                </a>
+                
+                <div class="card-location-new">
+                  <i class="fa-solid fa-location-dot"></i>
+                  <span>{{ comp.location }}, {{ comp.city }}</span>
                 </div>
 
-                <div class="card-content">
-                  <div class="card-header-row">
-                    <h3 class="company-name">{{ comp.name }}</h3>
-                    <div class="location-badges">
-                      <span class="badge badge-accent">{{ comp.location }}</span>
-                      <span class="badge">{{ comp.city }}</span>
-                    </div>
+                <div class="card-rating-new">
+                  <div class="stars-container">
+                    <ng-container *ngFor="let type of getStarsArray(comp.averageRating || 0)">
+                      <i class="fa-solid fa-star" *ngIf="type === 1"></i>
+                      <i class="fa-solid fa-star-half-stroke" *ngIf="type === 0.5"></i>
+                      <i class="fa-regular fa-star" *ngIf="type === 0"></i>
+                    </ng-container>
                   </div>
+                  <span class="rating-avg-text">{{ (comp.averageRating || 0) > 0 ? comp.averageRating : '0.0' }}</span>
+                  <span class="rating-count-text">({{ comp.reviewCount }} {{ comp.reviewCount === 1 ? 'review' : 'reviews' }})</span>
+                </div>
 
-                  <div class="card-rating-row">
-                    <div class="stars-container">
-                      <ng-container *ngFor="let type of getStarsArray(comp.averageRating || 0)">
-                        <i class="fa-solid fa-star" *ngIf="type === 1"></i>
-                        <i class="fa-solid fa-star-half-stroke" *ngIf="type === 0.5"></i>
-                        <i class="fa-regular fa-star" *ngIf="type === 0"></i>
-                      </ng-container>
-                    </div>
-                    <span class="rating-avg-text">{{ (comp.averageRating || 0) > 0 ? comp.averageRating : 'Unrated' }}</span>
-                    <span class="rating-count-text">({{ comp.reviewCount }} {{ comp.reviewCount === 1 ? 'Review' : 'Reviews' }})</span>
-                  </div>
+                <p class="card-desc-new">
+                  {{ getCompanyTagline(comp.name) }}
+                </p>
 
-                  <div class="card-details">
-                    <div class="card-detail-item">
-                      <i class="fa-solid fa-phone"></i>
-                      <span>{{ comp.contactNumber }}</span>
-                    </div>
-                    <div class="card-detail-item">
-                      <i class="fa-solid fa-map-pin"></i>
-                      <span>{{ comp.state }}</span>
-                    </div>
-                  </div>
+                <div class="card-footer-new">
+                  <a class="card-link-new" (click)="navigateToDetails(comp.id)" style="cursor: pointer;">
+                    View Profile &rarr;
+                  </a>
 
-                  <!-- Card Actions -->
-                  <div class="card-actions">
-                    <button class="card-btn card-btn-secondary" (click)="navigateToDetails(comp.id)">
-                      <i class="fa-solid fa-circle-info"></i> Details
-                    </button>
-                    
-                    <button class="card-btn card-btn-primary" (click)="navigateToDetails(comp.id)">
-                      <i class="fa-solid fa-pen-clip"></i> Review
-                    </button>
-
-                    <!-- Admin Only Edit Company -->
-                    <button *ngIf="currentUser()?.role === 'ADMIN'" 
-                            class="card-btn card-btn-secondary" 
+                  <!-- Admin Only Edit Action -->
+                  <div *ngIf="currentUser()?.role === 'ADMIN'" style="margin-top: 0.75rem;">
+                    <button class="btn btn-secondary" 
                             (click)="openAdminEditCompany(comp); $event.stopPropagation()" 
-                            style="grid-column: span 2; border-color: rgba(180,83,9,0.3); color: #b45309; background: rgba(180,83,9,0.05); margin-top: 0.25rem;">
-                      <i class="fa-solid fa-pen-to-square"></i> Admin Edit Company
+                            style="width: 100%; justify-content: center; font-size: 0.75rem; padding: 0.45rem; border-color: rgba(217, 119, 6, 0.3); color: #d97706;">
+                      <i class="fa-solid fa-pen-to-square"></i> Admin Edit
                     </button>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
+
+        <!-- BENEFITS / FEATURES FOOTER -->
+        <footer class="features-footer">
+          <div class="features-grid">
+            <div class="feature-item">
+              <div class="feature-icon">
+                <i class="fa-regular fa-circle-check"></i>
+              </div>
+              <div class="feature-content">
+                <h4 class="feature-title">Verified Professionals</h4>
+                <p class="feature-desc">All companies are verified and background checked.</p>
+              </div>
+            </div>
+
+            <div class="feature-item">
+              <div class="feature-icon">
+                <i class="fa-regular fa-star"></i>
+              </div>
+              <div class="feature-content">
+                <h4 class="feature-title">Genuine Reviews</h4>
+                <p class="feature-desc">Real reviews from real homeowners.</p>
+              </div>
+            </div>
+
+            <div class="feature-item">
+              <div class="feature-icon">
+                <i class="fa-solid fa-headset"></i>
+              </div>
+              <div class="feature-content">
+                <h4 class="feature-title">Expert Support</h4>
+                <p class="feature-desc">Need help? Our team is here for you.</p>
+              </div>
+            </div>
+
+            <div class="feature-item">
+              <div class="feature-icon">
+                <i class="fa-solid fa-lock"></i>
+              </div>
+              <div class="feature-content">
+                <h4 class="feature-title">Safe & Secure</h4>
+                <p class="feature-desc">Your data and privacy are always protected.</p>
+              </div>
+            </div>
+          </div>
+        </footer>
       </main>
     </div>
 
@@ -402,12 +407,21 @@ export class CompaniesListComponent implements OnInit {
 
   applyFilters() {
     this.filteredCompanies = this.allCompanies.filter(company => {
+      // Location check
       if (this.locationFilter.state && company.state.trim().toLowerCase() !== this.locationFilter.state.toLowerCase()) return false;
       if (this.locationFilter.city && company.city.trim().toLowerCase() !== this.locationFilter.city.toLowerCase()) return false;
       if (this.locationFilter.location && company.location.trim().toLowerCase() !== this.locationFilter.location.toLowerCase()) return false;
 
-      if (this.searchFilter && !company.name.toLowerCase().includes(this.searchFilter.toLowerCase())) return false;
+      // Text search: matches company name or city name
+      if (this.searchFilter) {
+        const query = this.searchFilter.toLowerCase();
+        const matchesName = company.name.toLowerCase().includes(query);
+        const matchesCity = company.city.toLowerCase().includes(query);
+        const matchesLocation = company.location.toLowerCase().includes(query);
+        if (!matchesName && !matchesCity && !matchesLocation) return false;
+      }
 
+      // Rating check
       const avg = company.averageRating || 0;
       if (this.ratingFilter === 4 && avg < 4.0) return false;
       if (this.ratingFilter === 5 && avg < 5.0) return false;
@@ -529,5 +543,27 @@ export class CompaniesListComponent implements OnInit {
       }
     }
     return text;
+  }
+
+  // Taglines mapping helper matching mockup cards
+  getCompanyTagline(name: string): string {
+    const taglines: { [key: string]: string } = {
+      'DesignCo': 'Creating functional and beautiful spaces tailored to you.',
+      'HomeStyle': 'Minimal design. Maximum impact. Spaces that feel like home.',
+      'Elite Spaces': 'Luxury interiors for modern living. Thoughtful. Timeless. You.',
+      'Luxe Living': 'Elevating everyday living with custom interior solutions.',
+      'Modern Nest': 'Modern aesthetics meets functional design for urban homes.',
+      'Pixel Interiors': 'Bringing virtual dreams to reality with precision.',
+      'Connaught Decors': 'Classic luxury and heritage designs for modern offices.'
+    };
+    return taglines[name] || 'Premium interior design services tailored to your lifestyle.';
+  }
+
+  focusSearchInput() {
+    const inputEl = document.getElementById('heroSearchInput');
+    if (inputEl) {
+      inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => inputEl.focus(), 500);
+    }
   }
 }

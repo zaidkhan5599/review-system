@@ -25,51 +25,45 @@ interface Toast {
     ReviewEditModalComponent
   ],
   template: `
-    <div class="app-container" style="display: flex; flex-direction: column; min-height: 100vh;">
-      <!-- TOP NAV / HEADER -->
-      <header class="main-header" style="display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 2rem; background: var(--card-bg); border-bottom: 1px solid var(--card-border); border-radius: 12px; margin-bottom: 2rem; box-shadow: var(--shadow-premium); gap: 1.5rem; flex-wrap: wrap;">
-        <!-- Left Side: Back button with classic design -->
-        <button class="btn btn-secondary" (click)="goBack()" style="gap: 0.6rem; padding: 0.6rem 1.2rem; font-weight: 500; font-size: 0.95rem; border-radius: 8px; font-family: 'Inter', sans-serif;">
-          <i class="fa-solid fa-arrow-left"></i> Back to Search
-        </button>
-
-        <!-- Center: Branding with increased classic font -->
-        <div class="logo-area" style="border-right: none; padding: 0; cursor: pointer; display: flex; align-items: center; gap: 0.85rem;" (click)="goBack()">
-          <div class="logo-icon" style="width: 44px; height: 44px; border-radius: 12px; font-size: 1.35rem; display: flex; align-items: center; justify-content: center; background: var(--accent-gradient); box-shadow: 0 4px 14px rgba(120, 53, 15, 0.25);">
-            <i class="fa-solid fa-compass-drafting"></i>
+    <div class="app-container">
+      <!-- TOP NAV / NAVBAR -->
+      <header class="main-navbar">
+        <a class="nav-logo" (click)="goBack()">
+          <div class="nav-logo-icon">
+            <i class="fa-solid fa-house"></i>
           </div>
-          <div class="logo-text" style="font-family: 'Cormorant Garamond', serif; font-size: 1.8rem; font-weight: 700; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.01em;">
-            Design My Interior
-          </div>
-        </div>
+          <span class="nav-logo-text">Design My Interior</span>
+        </a>
 
-        <!-- Right Side: User Controls / Actions -->
-        <div class="action-group" style="display: flex; align-items: center; gap: 1rem;">
+        <div class="nav-actions">
+          <button class="btn-back-search" (click)="goBack()">
+            <i class="fa-solid fa-arrow-left"></i> Back to Search
+          </button>
+
           <!-- Guest State -->
           <ng-container *ngIf="!currentUser()">
-            <button class="btn btn-secondary" (click)="openAuthModal()" style="gap: 0.6rem; padding: 0.6rem 1.2rem; font-weight: 500; font-size: 0.95rem; border-radius: 8px; font-family: 'Inter', sans-serif;">
-              <i class="fa-solid fa-user-plus"></i> Register / Log In
-            </button>
+            <button class="btn-login" (click)="openAuthModal()">Log In</button>
           </ng-container>
 
           <!-- Logged-in State -->
           <ng-container *ngIf="currentUser() as user">
-            <div class="user-widget" style="display: flex; align-items: center; gap: 0.85rem; background: rgba(0,0,0,0.02); padding: 0.4rem 0.8rem; border-radius: 10px; border: 1px solid var(--card-border);">
-              <div class="user-avatar-main" style="width: 36px; height: 36px; border-radius: 50%; background: var(--accent-primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.95rem; box-shadow: 0 2px 6px rgba(120, 53, 15, 0.2);">
+            <div class="nav-user-widget">
+              <div class="user-avatar-main" style="cursor: pointer;" (click)="openProfileModal()" title="View Profile">
                 {{ user.name.substring(0, 1).toUpperCase() }}
               </div>
-              <div style="display: flex; flex-direction: column; line-height: 1.2;">
-                <span style="font-size: 0.9rem; font-weight: 600; color: var(--text-primary);">{{ user.name }}</span>
-                <span class="user-badge" style="width: fit-content; margin-top: 0.15rem; font-size: 0.7rem; padding: 0.1rem 0.35rem; border-radius: 4px;">{{ user.role }}</span>
-              </div>
+              
               <button *ngIf="user.role === 'REVIEWER' || user.role === 'COMPANY'" 
                       class="btn btn-secondary" 
-                      style="padding: 0.45rem 0.9rem; font-size: 0.8rem; border-radius: 8px; border-color: rgba(99, 102, 241, 0.4); color: var(--primary-accent); background: rgba(99, 102, 241, 0.08);" 
+                      style="padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: 9999px;" 
                       (click)="openProfileModal()">
-                <i class="fa-solid fa-user-pen"></i> Edit Profile
+                <i class="fa-solid fa-user-pen"></i> Profile
               </button>
-              <button class="btn btn-secondary" style="padding: 0.45rem 0.9rem; font-size: 0.8rem; border-radius: 8px;" (click)="logout()">
-                <i class="fa-solid fa-right-from-bracket"></i> Log Out
+              
+              <button class="btn btn-secondary" 
+                      style="padding: 0.35rem 0.5rem; font-size: 0.75rem; border-radius: 9999px;" 
+                      (click)="logout()" 
+                      title="Log Out">
+                <i class="fa-solid fa-right-from-bracket"></i>
               </button>
             </div>
           </ng-container>
@@ -78,7 +72,7 @@ interface Toast {
 
       <!-- MAIN LAYOUT -->
       <div *ngIf="loading" class="empty-state" style="margin: auto;">
-        <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2.5rem; color: var(--accent-primary);"></i>
+        <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2.5rem; color: var(--text-primary);"></i>
         <h3>Loading Company Details...</h3>
       </div>
 
@@ -89,14 +83,14 @@ interface Toast {
         <button class="btn btn-primary" (click)="goBack()">Go Back Home</button>
       </div>
 
-      <main *ngIf="!loading && company" class="details-page-container" style="flex-grow: 1; padding: 0 1rem 3rem 1rem;">
+      <main *ngIf="!loading && company" class="details-page-container" style="flex-grow: 1; padding: 3rem 4rem 4rem 4rem;">
 
         <!-- Showcase Media Manager (Owner Only Inline Editor) -->
-        <div *ngIf="isOwner()" style="background: var(--card-bg); border: 2px dashed var(--accent-primary); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: var(--shadow-premium);">
-          <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
-            <i class="fa-solid fa-pen-to-square" style="color: var(--accent-primary);"></i> Edit Your Showcase Media & Links
+        <div *ngIf="isOwner()" style="background: #ffffff; border: 1px solid var(--card-border); border-radius: 12px; padding: 2rem; margin-bottom: 2rem; box-shadow: var(--shadow-premium);">
+          <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 500; color: var(--text-primary); margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
+            <i class="fa-solid fa-pen-to-square"></i> Edit Your Showcase Media & Links
           </h3>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 1.25rem 0;">
+          <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 0 0 1.25rem 0;">
             As the owner of <strong>{{ company.name }}</strong>, you can configure your video showcase link, project reveal images, and social links directly here on your profile page.
           </p>
 
@@ -104,28 +98,50 @@ interface Toast {
             <!-- Video & Whatsapp -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem;">
               <div class="form-group" style="margin: 0;">
-                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Promo Video Link (Direct MP4 URL)</label>
-                <input type="text" [(ngModel)]="editMedia.promoVideo" name="promoVideo" placeholder="e.g. https://domain.com/video.mp4" style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.02); color: var(--text-primary);">
+                <label style="font-weight: 600; font-size: 0.8rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Promo Video Link (Direct MP4 URL)</label>
+                <input type="text" [(ngModel)]="editMedia.promoVideo" name="promoVideo" placeholder="e.g. https://domain.com/video.mp4" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--card-border); color: var(--text-primary);">
               </div>
               <div class="form-group" style="margin: 0;">
-                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">WhatsApp Link</label>
-                <input type="text" [(ngModel)]="editMedia.whatsapp" name="whatsapp" placeholder="e.g. https://wa.me/919876543210" style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.02); color: var(--text-primary);">
+                <label style="font-weight: 600; font-size: 0.8rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">WhatsApp Link</label>
+                <input type="text" [(ngModel)]="editMedia.whatsapp" name="whatsapp" placeholder="e.g. https://wa.me/919876543210" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--card-border); color: var(--text-primary);">
               </div>
+            </div>
+
+            <!-- Description / Marketing Highlights -->
+            <div class="form-group" style="margin: 0;">
+              <label style="font-weight: 600; font-size: 0.8rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Studio Description & Design Expertise (Marketing Highlights)</label>
+              <textarea [(ngModel)]="editMedia.description" name="description" placeholder="Describe what your company does, carpentry standards, spatial planning expertise, preferred styles (modern, classical, luxury), etc..." rows="3" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--card-border); color: var(--text-primary); font-family: inherit; font-size: 0.85rem; box-sizing: border-box;"></textarea>
             </div>
 
             <!-- Social Links -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem;">
               <div class="form-group" style="margin: 0;">
-                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">YouTube Link</label>
-                <input type="text" [(ngModel)]="editMedia.youtube" name="youtube" placeholder="https://youtube.com/..." style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.02); color: var(--text-primary);">
+                <label style="font-weight: 600; font-size: 0.8rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">YouTube Link</label>
+                <input type="text" [(ngModel)]="editMedia.youtube" name="youtube" placeholder="https://youtube.com/..." style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--card-border); color: var(--text-primary);">
               </div>
               <div class="form-group" style="margin: 0;">
-                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Instagram Link</label>
-                <input type="text" [(ngModel)]="editMedia.instagram" name="instagram" placeholder="https://instagram.com/..." style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.02); color: var(--text-primary);">
+                <label style="font-weight: 600; font-size: 0.8rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Instagram Link</label>
+                <input type="text" [(ngModel)]="editMedia.instagram" name="instagram" placeholder="https://instagram.com/..." style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--card-border); color: var(--text-primary);">
               </div>
               <div class="form-group" style="margin: 0;">
-                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Facebook Link</label>
-                <input type="text" [(ngModel)]="editMedia.facebook" name="facebook" placeholder="https://facebook.com/..." style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.02); color: var(--text-primary);">
+                <label style="font-weight: 600; font-size: 0.8rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Facebook Link</label>
+                <input type="text" [(ngModel)]="editMedia.facebook" name="facebook" placeholder="https://facebook.com/..." style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--card-border); color: var(--text-primary);">
+              </div>
+            </div>
+
+            <!-- Extra Video Links -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem;">
+              <div class="form-group" style="margin: 0;">
+                <label style="font-weight: 600; font-size: 0.8rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Extra Tour/Reel Video 1 Link</label>
+                <input type="text" [(ngModel)]="editMedia.extraVideo1" name="extraVideo1" placeholder="e.g. YouTube, Instagram or Facebook URL" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--card-border); color: var(--text-primary);">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label style="font-weight: 600; font-size: 0.8rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Extra Tour/Reel Video 2 Link</label>
+                <input type="text" [(ngModel)]="editMedia.extraVideo2" name="extraVideo2" placeholder="e.g. YouTube, Instagram or Facebook URL" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--card-border); color: var(--text-primary);">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label style="font-weight: 600; font-size: 0.8rem; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">Extra Tour/Reel Video 3 Link</label>
+                <input type="text" [(ngModel)]="editMedia.extraVideo3" name="extraVideo3" placeholder="e.g. YouTube, Instagram or Facebook URL" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--card-border); color: var(--text-primary);">
               </div>
             </div>
 
@@ -133,32 +149,32 @@ interface Toast {
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 0.25rem;">
               <!-- Before image upload -->
               <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary);">Before Renovation Showcase Image</label>
-                <div class="file-upload-wrapper" style="border: 1px dashed var(--card-border); padding: 0.85rem; border-radius: 8px; text-align: center; cursor: pointer; background: rgba(0,0,0,0.02); position: relative; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <label style="font-weight: 600; font-size: 0.8rem; color: var(--text-primary);">Before Renovation Showcase Image</label>
+                <div class="file-upload-wrapper" style="border: 1px dashed var(--card-border); padding: 0.85rem; border-radius: 6px; text-align: center; cursor: pointer; background: #ffffff; position: relative; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: var(--transition-smooth);">
                   <i class="fa-solid fa-image" style="font-size: 1.35rem; color: var(--text-secondary); margin-bottom: 0.25rem;"></i>
                   <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">Click to upload Before Image</p>
                   <input type="file" accept="image/*" (change)="onDetailBeforeSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
                   
-                  <div *ngIf="editMedia.beforeImage" style="margin-top: 0.75rem; display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--card-border);">
-                    <img [src]="editMedia.beforeImage" style="width: 44px; height: 44px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-border);">
+                  <div *ngIf="editMedia.beforeImage" style="margin-top: 0.75rem; display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.25rem 0.5rem; border-radius: 4px; border: 1px solid var(--card-border);">
+                    <img [src]="editMedia.beforeImage" style="width: 44px; height: 44px; border-radius: 4px; object-fit: cover; border: 1px solid var(--card-border);">
                     <span style="font-size: 0.75rem; color: var(--success-color); font-weight: 600;">Selected</span>
-                    <button type="button" class="close-btn" style="display: inline-flex; width: 18px; height: 18px; font-size: 0.75rem; background: rgba(255,255,255,0.1);" (click)="removeDetailBefore(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                    <button type="button" class="close-btn" style="display: inline-flex; width: 18px; height: 18px; font-size: 0.75rem; background: rgba(0,0,0,0.05);" (click)="removeDetailBefore(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
                   </div>
                 </div>
               </div>
 
               <!-- After image upload -->
               <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-                <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary);">After Design Showcase Image</label>
-                <div class="file-upload-wrapper" style="border: 1px dashed var(--card-border); padding: 0.85rem; border-radius: 8px; text-align: center; cursor: pointer; background: rgba(0,0,0,0.02); position: relative; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <label style="font-weight: 600; font-size: 0.8rem; color: var(--text-primary);">After Design Showcase Image</label>
+                <div class="file-upload-wrapper" style="border: 1px dashed var(--card-border); padding: 0.85rem; border-radius: 6px; text-align: center; cursor: pointer; background: #ffffff; position: relative; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: var(--transition-smooth);">
                   <i class="fa-solid fa-image" style="font-size: 1.35rem; color: var(--text-secondary); margin-bottom: 0.25rem;"></i>
                   <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">Click to upload After Image</p>
                   <input type="file" accept="image/*" (change)="onDetailAfterSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
                   
-                  <div *ngIf="editMedia.afterImage" style="margin-top: 0.75rem; display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--card-border);">
-                    <img [src]="editMedia.afterImage" style="width: 44px; height: 44px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-border);">
+                  <div *ngIf="editMedia.afterImage" style="margin-top: 0.75rem; display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.25rem 0.5rem; border-radius: 4px; border: 1px solid var(--card-border);">
+                    <img [src]="editMedia.afterImage" style="width: 44px; height: 44px; border-radius: 4px; object-fit: cover; border: 1px solid var(--card-border);">
                     <span style="font-size: 0.75rem; color: var(--success-color); font-weight: 600;">Selected</span>
-                    <button type="button" class="close-btn" style="display: inline-flex; width: 18px; height: 18px; font-size: 0.75rem; background: rgba(255,255,255,0.1);" (click)="removeDetailAfter(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                    <button type="button" class="close-btn" style="display: inline-flex; width: 18px; height: 18px; font-size: 0.75rem; background: rgba(0,0,0,0.05);" (click)="removeDetailAfter(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
                   </div>
                 </div>
               </div>
@@ -177,18 +193,18 @@ interface Toast {
         </div>
 
         <!-- SECTION 1: Company Profile Hero Card -->
-        <div class="details-hero-card">
+        <div class="details-hero-card" style="border: 1px solid var(--card-border); background-color: #ffffff;">
           <!-- Logo -->
-          <div style="width: 100px; height: 100px; border-radius: 12px; overflow: hidden; background: #FAF8F5; border: 1px solid var(--card-border); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-premium); flex-shrink: 0;">
+          <div style="width: 100px; height: 100px; border-radius: 12px; overflow: hidden; background: #ffffff; border: 1px solid var(--card-border); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-premium); flex-shrink: 0;">
             <img *ngIf="company.logo" [src]="company.logo" style="width: 100%; height: 100%; object-fit: cover;">
-            <span *ngIf="!company.logo" style="font-family: 'Cormorant Garamond', serif; font-size: 2.5rem; font-weight: 700; color: var(--accent-primary);">
+            <span *ngIf="!company.logo" style="font-family: 'Cormorant Garamond', serif; font-size: 2.5rem; font-weight: 700; color: var(--text-primary);">
               {{ company.name.substring(0, 2).toUpperCase() }}
             </span>
           </div>
 
           <!-- Name, Location Badges, Contact Links -->
           <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 0.5rem;">
-            <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+            <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; font-weight: 500; color: var(--text-primary); margin: 0; letter-spacing: -0.01em;">
               {{ company.name }}
             </h2>
             <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
@@ -197,38 +213,40 @@ interface Toast {
               <span class="badge">{{ company.state }}</span>
             </div>
             
-            <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-secondary);">
+            <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-secondary);">
               <span *ngIf="company.localStreet" style="display: flex; align-items: center; gap: 0.35rem;">
-                <i class="fa-solid fa-map-location-dot" style="color: var(--accent-primary); width: 14px;"></i> {{ company.localStreet }}
+                <i class="fa-solid fa-map-location-dot" style="color: var(--text-primary); width: 14px;"></i> {{ company.localStreet }}
               </span>
               <span style="display: flex; align-items: center; gap: 0.35rem;">
-                <i class="fa-solid fa-phone" style="color: var(--accent-primary); width: 14px;"></i> {{ company.contactNumber }}
+                <i class="fa-solid fa-phone" style="color: var(--text-primary); width: 14px;"></i> {{ company.contactNumber }}
               </span>
               <span *ngIf="company.email" style="display: flex; align-items: center; gap: 0.35rem;">
-                <i class="fa-solid fa-envelope" style="color: var(--accent-primary); width: 14px;"></i> {{ company.email }}
+                <i class="fa-solid fa-envelope" style="color: var(--text-primary); width: 14px;"></i> {{ company.email }}
               </span>
+            </div>
+
+            <!-- Marketing Description / Expertise Highlight -->
+            <div *ngIf="company.description" 
+                 style="margin-top: 1rem; padding: 1rem; border-radius: 8px; background: rgba(197, 168, 128, 0.08); border-left: 3px solid var(--accent-gold); font-size: 0.85rem; line-height: 1.5; color: var(--text-primary);">
+              <strong>About Our Studio:</strong> {{ company.description }}
             </div>
           </div>
 
           <!-- Social media icons -->
-          <div style="display: flex; flex-direction: column; gap: 0.5rem; min-width: 200px;">
+          <div style="display: flex; flex-direction: column; gap: 0.65rem; min-width: 180px;">
             <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em;">Social Channels</span>
-            <div class="social-links-row" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <div class="social-links-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
               <a *ngIf="company.youtube" [href]="company.youtube" target="_blank" class="social-link-btn youtube" title="YouTube">
                 <i class="fa-brands fa-youtube"></i>
-                <span>YouTube</span>
               </a>
               <a *ngIf="company.instagram" [href]="company.instagram" target="_blank" class="social-link-btn instagram" title="Instagram">
                 <i class="fa-brands fa-instagram"></i>
-                <span>Instagram</span>
               </a>
               <a *ngIf="company.facebook" [href]="company.facebook" target="_blank" class="social-link-btn facebook" title="Facebook">
                 <i class="fa-brands fa-facebook"></i>
-                <span>Facebook</span>
               </a>
               <a *ngIf="company.whatsapp" [href]="company.whatsapp" target="_blank" class="social-link-btn whatsapp" title="WhatsApp">
                 <i class="fa-brands fa-whatsapp"></i>
-                <span>WhatsApp</span>
               </a>
               <span *ngIf="!company.youtube && !company.instagram && !company.facebook && !company.whatsapp" style="font-size: 0.8rem; color: var(--text-secondary); font-style: italic;">
                 None provided
@@ -238,11 +256,11 @@ interface Toast {
         </div>
 
         <!-- SECTION: Promo Video Showcase -->
-        <div *ngIf="company.promoVideo" style="display: flex; flex-direction: column; gap: 0.75rem; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 1.5rem; box-shadow: var(--shadow-premium);">
-          <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; font-weight: 700; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
-            <i class="fa-solid fa-circle-play" style="color: var(--accent-primary);"></i> Video Showcase: Meet Our Design Team
+        <div *ngIf="company.promoVideo" style="display: flex; flex-direction: column; gap: 1.25rem; background: #ffffff; border: 1px solid var(--card-border); border-radius: 12px; padding: 2rem; box-shadow: var(--shadow-premium);">
+          <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 500; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
+            <i class="fa-solid fa-circle-play"></i> Video Showcase: Meet Our Design Team
           </h3>
-          <div style="position: relative; width: 100%; max-width: 800px; margin: 0 auto; aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; border: 1px solid var(--card-border); background: #000; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+          <div style="position: relative; width: 100%; max-width: 800px; margin: 0 auto; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; border: 1px solid var(--card-border); background: #000; box-shadow: var(--shadow-premium);">
             <video [src]="company.promoVideo" 
                    controls 
                    preload="metadata" 
@@ -250,17 +268,76 @@ interface Toast {
                    poster="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=800&h=450&q=80">
             </video>
           </div>
+
+          <!-- Horizontal Scrollable Playlist -->
+          <div *ngIf="company.extraVideo1 || company.extraVideo2 || company.extraVideo3" style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; border-top: 1px solid var(--card-border); padding-top: 1.25rem; max-width: 800px; margin-left: auto; margin-right: auto; width: 100%;">
+            <h4 style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin: 0; font-weight: 700;">Explore More Tours & Reels</h4>
+            <div style="overflow-x: auto; display: flex; gap: 1rem; padding-bottom: 0.75rem; scrollbar-width: thin;" class="horizontal-scroll-playlist">
+              
+              <!-- Thumbnail 1 -->
+              <a *ngIf="company.extraVideo1" [href]="company.extraVideo1" target="_blank" class="playlist-item" style="flex: 1 1 calc(33.333% - 1rem); min-width: 180px; max-width: 255px; display: flex; flex-direction: column; text-decoration: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--card-border); transition: all 0.2s ease;">
+                <div style="position: relative; aspect-ratio: 16/9; background: #000; overflow: hidden; display: block; line-height: 0;">
+                  <img [src]="getVideoThumbnail(company.extraVideo1)" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8; transition: opacity 0.25s ease;" class="play-thumb">
+                  <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.15);">
+                    <div style="width: 32px; height: 32px; border-radius: 50%; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.25); transition: all 0.2s ease;" class="play-icon-sm">
+                      <i [class]="getVideoIcon(company.extraVideo1)" style="color: var(--text-primary); font-size: 0.85rem;"></i>
+                    </div>
+                  </div>
+                </div>
+                <div style="padding: 0.45rem 0.65rem; background: var(--bg-neutral); border-top: 1px solid var(--card-border);">
+                  <span style="font-size: 0.75rem; color: var(--text-primary); font-weight: 600; display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+                    Live Tour 1
+                  </span>
+                </div>
+              </a>
+
+              <!-- Thumbnail 2 -->
+              <a *ngIf="company.extraVideo2" [href]="company.extraVideo2" target="_blank" class="playlist-item" style="flex: 1 1 calc(33.333% - 1rem); min-width: 180px; max-width: 255px; display: flex; flex-direction: column; text-decoration: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--card-border); transition: all 0.2s ease;">
+                <div style="position: relative; aspect-ratio: 16/9; background: #000; overflow: hidden; display: block; line-height: 0;">
+                  <img [src]="getVideoThumbnail(company.extraVideo2)" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8; transition: opacity 0.25s ease;" class="play-thumb">
+                  <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.15);">
+                    <div style="width: 32px; height: 32px; border-radius: 50%; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.25); transition: all 0.2s ease;" class="play-icon-sm">
+                      <i [class]="getVideoIcon(company.extraVideo2)" style="color: var(--text-primary); font-size: 0.85rem;"></i>
+                    </div>
+                  </div>
+                </div>
+                <div style="padding: 0.45rem 0.65rem; background: var(--bg-neutral); border-top: 1px solid var(--card-border);">
+                  <span style="font-size: 0.75rem; color: var(--text-primary); font-weight: 600; display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+                    Live Tour 2
+                  </span>
+                </div>
+              </a>
+
+              <!-- Thumbnail 3 -->
+              <a *ngIf="company.extraVideo3" [href]="company.extraVideo3" target="_blank" class="playlist-item" style="flex: 1 1 calc(33.333% - 1rem); min-width: 180px; max-width: 255px; display: flex; flex-direction: column; text-decoration: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--card-border); transition: all 0.2s ease;">
+                <div style="position: relative; aspect-ratio: 16/9; background: #000; overflow: hidden; display: block; line-height: 0;">
+                  <img [src]="getVideoThumbnail(company.extraVideo3)" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8; transition: opacity 0.25s ease;" class="play-thumb">
+                  <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.15);">
+                    <div style="width: 32px; height: 32px; border-radius: 50%; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.25); transition: all 0.2s ease;" class="play-icon-sm">
+                      <i [class]="getVideoIcon(company.extraVideo3)" style="color: var(--text-primary); font-size: 0.85rem;"></i>
+                    </div>
+                  </div>
+                </div>
+                <div style="padding: 0.45rem 0.65rem; background: var(--bg-neutral); border-top: 1px solid var(--card-border);">
+                  <span style="font-size: 0.75rem; color: var(--text-primary); font-weight: 600; display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+                    Live Tour 3
+                  </span>
+                </div>
+              </a>
+
+            </div>
+          </div>
         </div>
 
         <!-- SECTION 2: Project Reveal Slider & Ratings Breakdown -->
         <div class="details-grid-two-col">
           
           <!-- Project Reveal Slider -->
-          <div *ngIf="company.beforeImage && company.afterImage" style="display: flex; flex-direction: column; gap: 0.75rem; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 1.5rem; box-shadow: var(--shadow-premium);">
-            <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.35rem; font-weight: 700; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
-              <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--accent-primary);"></i> Project Reveal: Before vs. After
+          <div *ngIf="company.beforeImage && company.afterImage" style="display: flex; flex-direction: column; gap: 1rem; background: #ffffff; border: 1px solid var(--card-border); border-radius: 12px; padding: 2rem; box-shadow: var(--shadow-premium);">
+            <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 500; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Project Reveal: Before vs. After
             </h3>
-            <div class="before-after-slider">
+            <div class="before-after-slider" style="border-radius: 12px;">
               <div class="image-container before-image">
                 <img [src]="company.beforeImage" alt="Before Renovation">
                 <span class="slider-badge before-badge">Before</span>
@@ -279,19 +356,18 @@ interface Toast {
             <small style="font-size: 0.75rem; color: var(--text-secondary); text-align: center; display: block; margin-top: 0.25rem;">
               Drag the slider to see the transformation reveal!
             </small>
-
           </div>
 
           <!-- Ratings Summary & Breakdown -->
-          <div style="display: flex; flex-direction: column; gap: 1rem; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 1.5rem; box-shadow: var(--shadow-premium);">
-            <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.35rem; font-weight: 700; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
-              <i class="fa-solid fa-star-half-stroke" style="color: var(--accent-primary);"></i> Customer Ratings Summary
+          <div style="display: flex; flex-direction: column; gap: 1.25rem; background: #ffffff; border: 1px solid var(--card-border); border-radius: 12px; padding: 2rem; box-shadow: var(--shadow-premium);">
+            <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 500; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
+              <i class="fa-solid fa-star-half-stroke"></i> Customer Ratings Summary
             </h3>
             
-            <div style="display: flex; gap: 1.5rem; align-items: center;">
+            <div style="display: flex; gap: 2rem; align-items: center; flex-wrap: wrap;">
               <!-- Overall rating card -->
-              <div class="detail-rating-card" style="padding: 1rem; width: 120px; flex-shrink: 0;">
-                <div class="large-rating-num" style="font-size: 2.8rem;">{{ company.averageRating || '0.0' }}</div>
+              <div class="detail-rating-card" style="padding: 1.5rem; width: 130px; border-radius: 12px; flex-shrink: 0; background: #ffffff; border-color: var(--card-border);">
+                <div class="large-rating-num">{{ company.averageRating || '0.0' }}</div>
                 <div class="stars-container" style="font-size: 0.75rem;">
                   <ng-container *ngFor="let type of getStarsArray(company.averageRating || 0)">
                     <i class="fa-solid fa-star" *ngIf="type === 1"></i>
@@ -299,11 +375,11 @@ interface Toast {
                     <i class="fa-regular fa-star" *ngIf="type === 0"></i>
                   </ng-container>
                 </div>
-                <div class="rating-count-text" style="font-size: 0.7rem;">{{ company.reviewCount }} {{ company.reviewCount === 1 ? 'review' : 'reviews' }}</div>
+                <div class="rating-count-text" style="font-size: 0.75rem; margin-top: 0.25rem;">{{ company.reviewCount }} {{ company.reviewCount === 1 ? 'review' : 'reviews' }}</div>
               </div>
 
               <!-- Breakdown list -->
-              <div class="breakdown-list">
+              <div class="breakdown-list" style="flex-grow: 1; min-width: 150px;">
                 <div class="breakdown-row" *ngFor="let stars of [5, 4, 3, 2, 1]">
                   <span class="breakdown-label">{{ stars }} ★</span>
                   <div class="breakdown-bar-bg">
@@ -315,7 +391,7 @@ interface Toast {
             </div>
 
             <!-- Address Extra Banner -->
-            <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: auto; font-size: 0.8rem; color: var(--success-color); background: rgba(22,163,74,0.04); padding: 0.6rem; border-radius: 6px; border: 1px solid rgba(22,163,74,0.15);">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: auto; font-size: 0.75rem; color: var(--success-color); background: rgba(95,122,104,0.05); padding: 0.75rem; border-radius: 6px; border: 1px solid rgba(95,122,104,0.15);">
               <i class="fa-solid fa-circle-check"></i>
               <span>All ratings and reviews on this page are verified genuine client transactions.</span>
             </div>
@@ -328,18 +404,18 @@ interface Toast {
           
           <!-- Section 1: Reviews Timeline -->
           <div style="display: flex; flex-direction: column; gap: 1rem;">
-            <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
-              <i class="fa-solid fa-comments" style="color: var(--accent-primary);"></i> Reviews Timeline
+            <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.75rem; font-weight: 500; color: var(--text-primary); border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+              <i class="fa-solid fa-comments"></i> Reviews Timeline
             </h3>
 
-            <div *ngIf="!company.reviews || company.reviews.length === 0" class="empty-state" style="padding: 2rem; background: rgba(0,0,0,0.01); border-radius: 8px; border: 1px dashed var(--card-border);">
-              <i class="fa-regular fa-comment-dots" style="font-size: 2rem;"></i>
+            <div *ngIf="!company.reviews || company.reviews.length === 0" class="empty-state" style="padding: 3rem 2rem; background: #ffffff; border-radius: 12px; border: 1px dashed var(--card-border); max-width: 100%;">
+              <i class="fa-regular fa-comment-dots" style="font-size: 2.25rem;"></i>
               <h4 style="margin-top: 0.5rem;">No Reviews Yet</h4>
               <p>Be the first reviewer to submit your verified invoice and feedback!</p>
             </div>
 
             <div class="reviews-list-container" *ngIf="company.reviews && company.reviews.length > 0">
-              <div class="review-item" *ngFor="let rev of company.reviews" [class.flagged-suspicious]="rev.status === 'FLAGGED'">
+              <div class="review-item" *ngFor="let rev of company.reviews" [class.flagged-suspicious]="rev.status === 'FLAGGED'" style="background: #ffffff; border-color: var(--card-border); border-radius: 12px; padding: 1.25rem;">
                 
                 <div class="review-header">
                   <div class="reviewer-meta">
@@ -354,8 +430,8 @@ interface Toast {
                     <!-- Verification Badges -->
                     <span class="trust-badge-mini" 
                           [style.color]="rev.verified ? 'var(--success-color)' : (rev.status === 'FLAGGED' ? 'var(--error-color)' : '#d97706')"
-                          [style.borderColor]="rev.verified ? 'rgba(22,163,74,0.3)' : (rev.status === 'FLAGGED' ? 'rgba(220,38,38,0.3)' : 'rgba(217,119,6,0.3)')"
-                          [style.background]="rev.verified ? 'rgba(22,163,74,0.04)' : (rev.status === 'FLAGGED' ? 'rgba(220,38,38,0.04)' : 'rgba(217,119,6,0.04)')">
+                          [style.borderColor]="rev.verified ? 'rgba(95,122,104,0.3)' : (rev.status === 'FLAGGED' ? 'rgba(153,27,27,0.3)' : 'rgba(217,119,6,0.3)')"
+                          [style.background]="rev.verified ? 'rgba(95,122,104,0.03)' : (rev.status === 'FLAGGED' ? 'rgba(153,27,27,0.03)' : 'rgba(217,119,6,0.03)')">
                       <i class="fa-solid" [class.fa-shield-halved]="rev.verified" [class.fa-circle-exclamation]="!rev.verified"></i>
                       {{ rev.status }}
                     </span>
@@ -363,19 +439,19 @@ interface Toast {
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem;">
-                  <div class="stars-container" style="font-size: 0.8rem;">
-                    <i class="fa-solid fa-star" *ngFor="let s of [1, 2, 3, 4, 5]" [style.color]="rev.rating >= s ? '#b45309' : '#e7e5e4'"></i>
+                  <div class="stars-container" style="font-size: 0.75rem;">
+                    <i class="fa-solid fa-star" *ngFor="let s of [1, 2, 3, 4, 5]" [style.color]="rev.rating >= s ? '#D97706' : '#e7e5e4'"></i>
                   </div>
-                  <span style="font-size: 0.8rem; font-weight: 700;">{{ rev.rating }}.0 ★</span>
+                  <span style="font-size: 0.75rem; font-weight: 700;">{{ rev.rating }}.0 ★</span>
                 </div>
 
-                <p class="review-comment" style="margin-top: 0.5rem;">
+                <p class="review-comment" style="margin-top: 0.5rem; color: var(--text-primary); font-style: normal; line-height: 1.45;">
                   {{ rev.status === 'FLAGGED' ? '[Warning: This review has been flagged as suspicious by moderation filters or multiple community flags]' : rev.comment }}
                 </p>
 
                 <!-- Invoice Details (Reviewer/Admin Only) -->
                 <div *ngIf="rev.invoiceNumber || rev.uploadedInvoiceName" 
-                     style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-secondary); background: rgba(0,0,0,0.02); padding: 0.5rem; border-radius: 6px; border: 1px solid var(--card-border); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+                     style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-secondary); background: rgba(0,0,0,0.01); padding: 0.5rem; border-radius: 6px; border: 1px solid var(--card-border); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
                   <span *ngIf="rev.invoiceNumber"><strong>Invoice #:</strong> {{ rev.invoiceNumber }}</span>
                   <span *ngIf="rev.uploadedInvoiceName" style="display: flex; align-items: center; gap: 0.25rem;">
                     <i class="fa-solid fa-file-invoice"></i> <strong>File:</strong> {{ rev.uploadedInvoiceName }}
@@ -394,7 +470,7 @@ interface Toast {
                   <button class="btn btn-secondary" style="padding: 0.35rem 0.65rem; font-size: 0.75rem; border-radius: 6px;" (click)="openAdminEditReview(rev)">
                     <i class="fa-solid fa-pen-to-square"></i> Edit
                   </button>
-                  <button class="btn btn-secondary" style="padding: 0.35rem 0.65rem; font-size: 0.75rem; border-radius: 6px; border-color: rgba(220,38,38,0.2); color: var(--error-color); background: rgba(220,38,38,0.02);" (click)="handleDeleteReview(rev)">
+                  <button class="btn btn-secondary" style="padding: 0.35rem 0.65rem; font-size: 0.75rem; border-radius: 6px; border-color: rgba(153,27,27,0.2); color: var(--error-color); background: rgba(153,27,27,0.02);" (click)="handleDeleteReview(rev)">
                     <i class="fa-solid fa-trash-can"></i> Delete
                   </button>
                 </div>
@@ -412,16 +488,16 @@ interface Toast {
 
           <!-- Section 2: Write a Review Form -->
           <div style="display: flex; flex-direction: column; gap: 1rem;">
-            <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
-              <i class="fa-solid fa-pen-clip" style="color: var(--accent-primary);"></i> Write a Genuine Review
+            <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.75rem; font-weight: 500; color: var(--text-primary); border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+              <i class="fa-solid fa-pen-clip"></i> Write a Genuine Review
             </h3>
 
             <!-- Guard: Guest State -->
-            <div *ngIf="!currentUser()" class="empty-state" style="padding: 1.5rem; background: rgba(133,77,14,0.02); border-radius: 8px; border: 1px solid rgba(133,77,14,0.12);">
+            <div *ngIf="!currentUser()" class="empty-state" style="padding: 2rem 1.5rem; background: #ffffff; border-radius: 12px; border: 1px solid var(--card-border); max-width: 100%;">
               <p style="font-size: 0.9rem; color: var(--text-primary); font-weight: 600; margin-bottom: 0.5rem;">
                 Are you a client of {{ company.name }}?
               </p>
-              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+              <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1.25rem; line-height: 1.4;">
                 To submit ratings and upload invoices, you must register or log in with a Reviewer profile.
               </p>
               <button class="btn btn-primary" (click)="openAuthModal()">Login / Sign Up to Review</button>
@@ -429,26 +505,26 @@ interface Toast {
 
             <!-- Guard: Logged-in Role-based States -->
             <div *ngIf="currentUser() as user" [ngSwitch]="user.role">
-              <div *ngSwitchCase="'COMPANY'" class="empty-state" style="padding: 1.5rem; background: rgba(0,0,0,0.01); border-radius: 8px; border: 1px solid var(--card-border);">
-                <i class="fa-solid fa-building-circle-exclamation" style="font-size: 1.5rem; color: var(--text-secondary);"></i>
+              <div *ngSwitchCase="'COMPANY'" class="empty-state" style="padding: 2rem 1.5rem; background: #ffffff; border-radius: 12px; border: 1px solid var(--card-border); max-width: 100%;">
+                <i class="fa-solid fa-building-circle-exclamation" style="font-size: 1.75rem; color: var(--text-secondary);"></i>
                 <h4 style="margin-top: 0.5rem;">Company Account</h4>
-                <p>Interior design company accounts cannot write ratings or reviews. Log in as a Reviewer to publish feedback.</p>
+                <p style="font-size: 0.8rem; line-height: 1.4;">Interior design company accounts cannot write ratings or reviews. Log in as a Reviewer to publish feedback.</p>
               </div>
 
-              <div *ngSwitchCase="'ADMIN'" class="empty-state" style="padding: 1.5rem; background: rgba(0,0,0,0.01); border-radius: 8px; border: 1px solid var(--card-border);">
-                <i class="fa-solid fa-user-shield" style="font-size: 1.5rem; color: var(--text-secondary);"></i>
+              <div *ngSwitchCase="'ADMIN'" class="empty-state" style="padding: 2rem 1.5rem; background: #ffffff; border-radius: 12px; border: 1px solid var(--card-border); max-width: 100%;">
+                <i class="fa-solid fa-user-shield" style="font-size: 1.75rem; color: var(--text-secondary);"></i>
                 <h4 style="margin-top: 0.5rem;">Administrator</h4>
-                <p>Admins do not post direct customer reviews. Please log in with a Reviewer profile to test write features.</p>
+                <p style="font-size: 0.8rem; line-height: 1.4;">Admins do not post direct customer reviews. Please log in with a Reviewer profile to test write features.</p>
               </div>
 
               <!-- Active Form for Reviewer role -->
               <div *ngSwitchCase="'REVIEWER'">
                 
                 <!-- Checked duplicate review alert -->
-                <div *ngIf="hasAlreadyReviewed()" class="empty-state" style="padding: 1.5rem; background: rgba(22,163,74,0.03); border-radius: 8px; border: 1px solid rgba(22,163,74,0.15);">
-                  <i class="fa-solid fa-circle-check" style="font-size: 1.75rem; color: var(--success-color);"></i>
+                <div *ngIf="hasAlreadyReviewed()" class="empty-state" style="padding: 2rem 1.5rem; background: #ffffff; border-radius: 12px; border: 1px solid var(--card-border); max-width: 100%;">
+                  <i class="fa-solid fa-circle-check" style="font-size: 2rem; color: var(--success-color);"></i>
                   <h4 style="margin-top: 0.5rem; color: var(--text-primary);">Feedback Recorded</h4>
-                  <p>You have already submitted a review for this service provider. Duplicate reviews are not allowed to maintain authenticity.</p>
+                  <p style="font-size: 0.8rem; line-height: 1.4;">You have already submitted a review for this service provider. Duplicate reviews are not allowed to maintain authenticity.</p>
                 </div>
 
                 <form *ngIf="!hasAlreadyReviewed()" (submit)="submitNewReview($event)" style="display: flex; flex-direction: column; gap: 1.25rem;">
@@ -482,20 +558,20 @@ interface Toast {
                     
                     <!-- Quick feedback tag buttons -->
                     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.25rem;">
-                      <button type="button" class="filter-pill" (click)="addCommentTag('Premium carpentry')">+ carpentry</button>
-                      <button type="button" class="filter-pill" (click)="addCommentTag('Finished on-time')">+ on-time</button>
-                      <button type="button" class="filter-pill" (click)="addCommentTag('Great space utilization')">+ design</button>
-                      <button type="button" class="filter-pill" (click)="addCommentTag('Transparent billing')">+ cost-effective</button>
+                      <button type="button" class="hero-pill" (click)="addCommentTag('Premium carpentry')">+ carpentry</button>
+                      <button type="button" class="hero-pill" (click)="addCommentTag('Finished on-time')">+ on-time</button>
+                      <button type="button" class="hero-pill" (click)="addCommentTag('Great space utilization')">+ design</button>
+                      <button type="button" class="hero-pill" (click)="addCommentTag('Transparent billing')">+ cost-effective</button>
                     </div>
                   </div>
 
                   <!-- Invoice Verification (Trust Mechanism) -->
-                  <div style="background: rgba(133,77,14,0.02); padding: 1.25rem; border-radius: 8px; border: 1px dashed rgba(133,77,14,0.15); display: flex; flex-direction: column; gap: 0.75rem;">
+                  <div style="background: #ffffff; padding: 1.25rem; border-radius: 8px; border: 1px dashed var(--card-border); display: flex; flex-direction: column; gap: 0.75rem;">
                     <div>
-                      <h4 style="font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; gap: 0.35rem; color: var(--accent-primary);">
-                        <i class="fa-solid fa-shield-halved"></i> Verified Customer Trust Verification
+                      <h4 style="font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 0.35rem; color: var(--text-primary);">
+                        <i class="fa-solid fa-shield-halved"></i> Verified Customer Verification
                       </h4>
-                      <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.15rem;">
+                      <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.15rem; line-height: 1.35;">
                         Providing proof of transaction ensures your review holds maximum weight and automatically earns the <strong>VERIFIED</strong> trust badge.
                       </p>
                     </div>
@@ -526,7 +602,7 @@ interface Toast {
 
                     <!-- Uploaded file display -->
                     <div *ngIf="selectedInvoiceFile" 
-                         style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--success-color); background: rgba(22,163,74,0.05); padding: 0.4rem; border-radius: 4px; width: fit-content;">
+                         style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--success-color); background: rgba(95,122,104,0.05); padding: 0.4rem; border-radius: 4px; width: fit-content; border: 1px solid rgba(95,122,104,0.15);">
                       <i class="fa-solid fa-circle-check"></i>
                       <span>Attached: {{ selectedInvoiceFile }}</span>
                       <button type="button" class="close-btn" style="width: 14px; height: 14px; font-size: 0.6rem; background: rgba(0,0,0,0.08);" (click)="removeInvoice()">
@@ -535,7 +611,7 @@ interface Toast {
                     </div>
                   </div>
 
-                  <button type="submit" class="btn btn-primary" style="justify-content: center; padding: 0.75rem;">
+                  <button type="submit" class="btn btn-primary" style="justify-content: center; padding: 0.75rem; border-radius: 9999px;">
                     <i class="fa-solid fa-paper-plane"></i> Submit Customer Review
                   </button>
 
@@ -562,13 +638,13 @@ interface Toast {
 
     <!-- OTP IDENTITY VERIFICATION MODAL -->
     <div id="otp-verification-modal" class="modal-backdrop" *ngIf="isOtpModalOpen" (click)="isOtpModalOpen = false">
-      <div class="modal-content" style="max-width: 400px;" (click)="$event.stopPropagation()">
-        <div class="modal-header">
+      <div class="modal-content" style="max-width: 400px; border-radius: 12px;" (click)="$event.stopPropagation()">
+        <div class="modal-header" style="background: #ffffff;">
           <h3>Verify Your Identity</h3>
           <button class="close-btn" (click)="isOtpModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="modal-body" style="text-align: center; gap: 1.25rem;">
-          <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">
+        <div class="modal-body" style="text-align: center; gap: 1.25rem; background: #ffffff;">
+          <p style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5;">
             We have simulated sending a 4-digit verification code to your email. Please enter it below to complete your review.
           </p>
           <div class="form-group" style="align-items: center;">
@@ -576,14 +652,14 @@ interface Toast {
                    [(ngModel)]="otpInput" 
                    placeholder="e.g. 1234" 
                    maxlength="4" 
-                   style="width: 150px; text-align: center; font-size: 1.5rem; letter-spacing: 0.4rem; font-weight: 700; padding: 0.5rem; background: rgba(0,0,0,0.2);">
+                   style="width: 150px; text-align: center; font-size: 1.5rem; letter-spacing: 0.4rem; font-weight: 700; padding: 0.5rem; border-radius: 6px;">
           </div>
           <div *ngIf="otpError" class="form-warning" style="justify-content: center; align-items: center;">
             <i class="fa-solid fa-circle-exclamation"></i> Invalid verification code. Try again.
           </div>
         </div>
-        <div class="modal-footer" style="justify-content: center; width: 100%;">
-          <button class="btn btn-primary" style="width: 100%;" (click)="confirmOtp()">Verify & Submit</button>
+        <div class="modal-footer" style="justify-content: center; width: 100%; background: #ffffff;">
+          <button class="btn btn-primary" style="width: 100%; justify-content: center; border-radius: 9999px;" (click)="confirmOtp()">Verify & Submit</button>
         </div>
       </div>
     </div>
@@ -623,7 +699,11 @@ export class CompanyDetailsComponent implements OnInit {
     youtube: '',
     instagram: '',
     facebook: '',
-    whatsapp: ''
+    whatsapp: '',
+    description: '',
+    extraVideo1: '',
+    extraVideo2: '',
+    extraVideo3: ''
   };
 
   isOwner(): boolean {
@@ -670,7 +750,11 @@ export class CompanyDetailsComponent implements OnInit {
         youtube: this.company.youtube || '',
         instagram: this.company.instagram || '',
         facebook: this.company.facebook || '',
-        whatsapp: this.company.whatsapp || ''
+        whatsapp: this.company.whatsapp || '',
+        description: this.company.description || '',
+        extraVideo1: this.company.extraVideo1 || '',
+        extraVideo2: this.company.extraVideo2 || '',
+        extraVideo3: this.company.extraVideo3 || ''
       };
     }
   }
@@ -684,7 +768,11 @@ export class CompanyDetailsComponent implements OnInit {
       whatsapp: this.editMedia.whatsapp,
       beforeImage: this.editMedia.beforeImage,
       afterImage: this.editMedia.afterImage,
-      promoVideo: this.editMedia.promoVideo
+      promoVideo: this.editMedia.promoVideo,
+      description: this.editMedia.description,
+      extraVideo1: this.editMedia.extraVideo1,
+      extraVideo2: this.editMedia.extraVideo2,
+      extraVideo3: this.editMedia.extraVideo3
     };
 
     this.savingMedia = true;
@@ -757,7 +845,11 @@ export class CompanyDetailsComponent implements OnInit {
           youtube: data.youtube || '',
           instagram: data.instagram || '',
           facebook: data.facebook || '',
-          whatsapp: data.whatsapp || ''
+          whatsapp: data.whatsapp || '',
+          description: data.description || '',
+          extraVideo1: data.extraVideo1 || '',
+          extraVideo2: data.extraVideo2 || '',
+          extraVideo3: data.extraVideo3 || ''
         };
       },
       error: () => {
@@ -765,6 +857,37 @@ export class CompanyDetailsComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  getVideoThumbnail(url?: string): string {
+    if (!url) return 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=400&h=250&q=80';
+    
+    // YouTube
+    const ytMatch = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/ ]{11})/i);
+    if (ytMatch && ytMatch[1]) {
+      return `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
+    }
+    
+    // Instagram
+    if (url.includes('instagram.com')) {
+      return 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=400&h=250&q=80';
+    }
+    
+    // Facebook
+    if (url.includes('facebook.com')) {
+      return 'https://images.unsplash.com/photo-1617806118233-18e1db207f62?auto=format&fit=crop&w=400&h=250&q=80';
+    }
+    
+    // Fallback
+    return 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=400&h=250&q=80';
+  }
+
+  getVideoIcon(url?: string): string {
+    if (!url) return 'fa-solid fa-play';
+    if (url.includes('youtube.com') || url.includes('youtu.be')) return 'fa-brands fa-youtube';
+    if (url.includes('instagram.com')) return 'fa-brands fa-instagram';
+    if (url.includes('facebook.com')) return 'fa-brands fa-facebook';
+    return 'fa-solid fa-video';
   }
 
   goBack() {

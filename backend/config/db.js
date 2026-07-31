@@ -216,7 +216,7 @@ async function initDb() {
   }
 
   // Schema Migration: Add local_street, social, and before/after image columns if not exists
-  const targetColumns = ['local_street', 'youtube', 'instagram', 'facebook', 'whatsapp', 'before_image', 'after_image', 'promo_video'];
+  const targetColumns = ['local_street', 'youtube', 'instagram', 'facebook', 'whatsapp', 'before_image', 'after_image', 'promo_video', 'description', 'extra_video_1', 'extra_video_2', 'extra_video_3'];
   try {
     for (const col of targetColumns) {
       if (dbPool.isPg) {
@@ -275,6 +275,25 @@ async function initDb() {
       WHERE logo LIKE 'http://images.unsplash.com%'
          OR before_image LIKE 'http://images.unsplash.com%'
          OR after_image LIKE 'http://images.unsplash.com%'
+    `);
+
+    // Seed default descriptions and extra videos if empty
+    await dbPool.query(`
+      UPDATE companies 
+      SET description = CASE 
+        WHEN name = 'DesignCo' THEN 'Creating functional and beautiful spaces tailored to you.'
+        WHEN name = 'HomeStyle' THEN 'Minimal design. Maximum impact. Spaces that feel like home.'
+        WHEN name = 'Elite Spaces' THEN 'Luxury interiors for modern living. Thoughtful. Timeless. You.'
+        WHEN name = 'Luxe Living' THEN 'Elevating everyday living with custom interior solutions.'
+        WHEN name = 'Modern Nest' THEN 'Modern aesthetics meets functional design for urban homes.'
+        WHEN name = 'Pixel Interiors' THEN 'Bringing virtual dreams to reality with precision.'
+        WHEN name = 'Connaught Decors' THEN 'Classic luxury and heritage designs for modern offices.'
+        ELSE 'Premium interior design services tailored to your lifestyle.'
+      END,
+      extra_video_1 = COALESCE(NULLIF(extra_video_1, ''), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
+      extra_video_2 = COALESCE(NULLIF(extra_video_2, ''), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
+      extra_video_3 = COALESCE(NULLIF(extra_video_3, ''), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+      WHERE description IS NULL OR description = ''
     `);
   } catch (updErr) {
     console.warn('Could not update demo links and images or run SSL migration:', updErr.message);

@@ -319,7 +319,7 @@ const updateProfile = async (req, res) => {
       const token = generateToken({ id: reviewer.id, role: 'REVIEWER', email: reviewer.email });
       return res.json({ ...payload, token, message: 'Profile updated successfully!' });
     } else if (req.user.role === 'COMPANY') {
-      const { logo, state, city, location, contactNumber, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage, promoVideo } = req.body;
+      const { logo, state, city, location, contactNumber, localStreet, youtube, instagram, facebook, whatsapp, beforeImage, afterImage, promoVideo, description, extraVideo1, extraVideo2, extraVideo3 } = req.body;
       const [companies] = await dbPool.query('SELECT * FROM companies WHERE id = ?', [req.user.id]);
       if (companies.length === 0) {
         return res.status(404).json({ error: 'Company not found.' });
@@ -341,6 +341,10 @@ const updateProfile = async (req, res) => {
       const updateBeforeImage = beforeImage !== undefined ? beforeImage.trim() : company.before_image;
       const updateAfterImage = afterImage !== undefined ? afterImage.trim() : company.after_image;
       const updatePromoVideo = promoVideo !== undefined ? promoVideo.trim() : company.promo_video;
+      const updateDescription = description !== undefined ? description.trim() : company.description;
+      const updateExtraVideo1 = extraVideo1 !== undefined ? extraVideo1.trim() : company.extra_video_1;
+      const updateExtraVideo2 = extraVideo2 !== undefined ? extraVideo2.trim() : company.extra_video_2;
+      const updateExtraVideo3 = extraVideo3 !== undefined ? extraVideo3.trim() : company.extra_video_3;
 
       let updatePass = company.password;
       if (password && password.trim()) {
@@ -352,8 +356,8 @@ const updateProfile = async (req, res) => {
 
       // Email is strictly non-editable (remains company.email)
       await dbPool.query(
-        'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, password = ?, local_street = ?, youtube = ?, instagram = ?, facebook = ?, whatsapp = ?, before_image = ?, after_image = ?, promo_video = ? WHERE id = ?',
-        [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updatePass, updateLocStreet, updateYoutube, updateInstagram, updateFacebook, updateWhatsapp, updateBeforeImage, updateAfterImage, updatePromoVideo, req.user.id]
+        'UPDATE companies SET name = ?, logo = ?, state = ?, city = ?, location = ?, contact_number = ?, password = ?, local_street = ?, youtube = ?, instagram = ?, facebook = ?, whatsapp = ?, before_image = ?, after_image = ?, promo_video = ?, description = ?, extra_video_1 = ?, extra_video_2 = ?, extra_video_3 = ? WHERE id = ?',
+        [updateName, updateLogo, updateState, updateCity, updateLoc, updateContact, updatePass, updateLocStreet, updateYoutube, updateInstagram, updateFacebook, updateWhatsapp, updateBeforeImage, updateAfterImage, updatePromoVideo, updateDescription, updateExtraVideo1, updateExtraVideo2, updateExtraVideo3, req.user.id]
       );
 
       const payload = {

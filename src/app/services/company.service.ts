@@ -38,6 +38,10 @@ export interface InteriorDesignCompany {
   reviewCount?: number;
   email?: string;
   password?: string;
+  description?: string;
+  extraVideo1?: string;
+  extraVideo2?: string;
+  extraVideo3?: string;
 }
 
 @Injectable({

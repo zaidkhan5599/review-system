@@ -122,6 +122,27 @@ import { CompanyService, InteriorDesignCompany } from '../services/company.servi
                 </div>
               </div>
             </div>
+            
+            <div class="form-group">
+              <label for="edit-desc">Company Description / Marketing Highlights</label>
+              <textarea id="edit-desc" name="description" [(ngModel)]="editCompany.description" placeholder="Describe your studio's story, cabinetry standards, spatial planning expertise, preferred styles..." rows="3" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--card-border); background: var(--input-bg); color: var(--text-primary); font-family: inherit; font-size: 0.85rem; box-sizing: border-box;"></textarea>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="edit-ev1">Extra Video Reel 1</label>
+                <input type="text" id="edit-ev1" name="extraVideo1" [(ngModel)]="editCompany.extraVideo1" placeholder="YouTube/Instagram URL">
+              </div>
+              <div class="form-group">
+                <label for="edit-ev2">Extra Video Reel 2</label>
+                <input type="text" id="edit-ev2" name="extraVideo2" [(ngModel)]="editCompany.extraVideo2" placeholder="YouTube/Instagram URL">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="edit-ev3">Extra Video Reel 3</label>
+              <input type="text" id="edit-ev3" name="extraVideo3" [(ngModel)]="editCompany.extraVideo3" placeholder="YouTube/Instagram URL">
+            </div>
+
             <div class="form-group">
               <label for="edit-pwd">Change Password (Leave blank to keep current)</label>
               <input type="password" id="edit-pwd" name="password" [(ngModel)]="editCompany.password" placeholder="••••••••">
@@ -147,7 +168,7 @@ export class CompanyEditModalComponent implements OnInit {
   @Output() success = new EventEmitter<void>();
 
   editCompany: InteriorDesignCompany = {
-    name: '', logo: '', state: '', city: '', location: '', localStreet: '', youtube: '', instagram: '', facebook: '', whatsapp: '', beforeImage: '', afterImage: '', promoVideo: '', contactNumber: '', email: '', password: ''
+    name: '', logo: '', state: '', city: '', location: '', localStreet: '', youtube: '', instagram: '', facebook: '', whatsapp: '', beforeImage: '', afterImage: '', promoVideo: '', contactNumber: '', email: '', password: '', description: '', extraVideo1: '', extraVideo2: '', extraVideo3: ''
   };
   errorMessage = '';
 
@@ -172,7 +193,11 @@ export class CompanyEditModalComponent implements OnInit {
       promoVideo: this.company.promoVideo || '',
       contactNumber: this.company.contactNumber,
       email: this.company.email,
-      password: '' // Keep password empty unless changing
+      password: '', // Keep password empty unless changing
+      description: this.company.description || '',
+      extraVideo1: this.company.extraVideo1 || '',
+      extraVideo2: this.company.extraVideo2 || '',
+      extraVideo3: this.company.extraVideo3 || ''
     };
   }
 

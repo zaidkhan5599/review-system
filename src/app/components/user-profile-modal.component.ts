@@ -118,6 +118,25 @@ import { CompanyService, InteriorDesignCompany } from '../services/company.servi
                 <input type="text" id="prof-comp-contact" name="contactNumber" [(ngModel)]="companyForm.contactNumber" required>
               </div>
 
+              <div class="form-group">
+                <label for="prof-comp-desc">Company Description / Marketing Highlights</label>
+                <textarea id="prof-comp-desc" name="description" [(ngModel)]="companyForm.description" placeholder="Describe your studio's story, cabinetry standards, spatial planning expertise, preferred styles..." rows="3" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--card-border); background: var(--input-bg); color: var(--text-primary); font-family: inherit; font-size: 0.85rem; box-sizing: border-box;"></textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prof-comp-ev1">Extra Video Reel 1</label>
+                  <input type="text" id="prof-comp-ev1" name="extraVideo1" [(ngModel)]="companyForm.extraVideo1" placeholder="YouTube/Instagram URL">
+                </div>
+                <div class="form-group">
+                  <label for="prof-comp-ev2">Extra Video Reel 2</label>
+                  <input type="text" id="prof-comp-ev2" name="extraVideo2" [(ngModel)]="companyForm.extraVideo2" placeholder="YouTube/Instagram URL">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="prof-comp-ev3">Extra Video Reel 3</label>
+                <input type="text" id="prof-comp-ev3" name="extraVideo3" [(ngModel)]="companyForm.extraVideo3" placeholder="YouTube/Instagram URL">
+              </div>
 
               <div class="form-group">
                 <label for="prof-comp-pwd">Change Password (Leave blank to keep current)</label>
@@ -175,7 +194,11 @@ export class UserProfileModalComponent implements OnInit {
     promoVideo: '',
     contactNumber: '',
     email: '',
-    password: ''
+    password: '',
+    description: '',
+    extraVideo1: '',
+    extraVideo2: '',
+    extraVideo3: ''
   };
 
   constructor(
@@ -222,7 +245,11 @@ export class UserProfileModalComponent implements OnInit {
             promoVideo: found.promoVideo || '',
             contactNumber: found.contactNumber || '',
             email: found.email || this.user!.email || '',
-            password: ''
+            password: '',
+            description: found.description || '',
+            extraVideo1: found.extraVideo1 || '',
+            extraVideo2: found.extraVideo2 || '',
+            extraVideo3: found.extraVideo3 || ''
           };
         } else {
           this.companyForm.email = this.user!.email || '';
@@ -278,7 +305,11 @@ export class UserProfileModalComponent implements OnInit {
         afterImage: this.companyForm.afterImage,
         promoVideo: this.companyForm.promoVideo,
         contactNumber: this.companyForm.contactNumber,
-        password: this.companyForm.password
+        password: this.companyForm.password,
+        description: this.companyForm.description,
+        extraVideo1: this.companyForm.extraVideo1,
+        extraVideo2: this.companyForm.extraVideo2,
+        extraVideo3: this.companyForm.extraVideo3
       };
 
       this.authService.updateProfile(payload).subscribe({
