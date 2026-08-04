@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { CompanyService, InteriorDesignCompany } from '../services/company.service';
 import { AuthModalComponent } from './auth-modal.component';
@@ -268,7 +268,11 @@ interface Toast {
     </div>
 
     <!-- MODALS SECTION -->
-    <app-auth-modal *ngIf="isAuthModalOpen" (close)="closeAuthModal()" (success)="onAuthSuccess()"></app-auth-modal>
+    <app-auth-modal *ngIf="isAuthModalOpen" 
+                    [activeTab]="initialAuthTab" 
+                    [registerRole]="initialAuthRole" 
+                    (close)="closeAuthModal()" 
+                    (success)="onAuthSuccess()"></app-auth-modal>
     
     <app-company-edit-modal *ngIf="isEditCompanyModalOpen && activeCompanyForEdit"
                             [company]="activeCompanyForEdit"
@@ -314,6 +318,10 @@ export class CompaniesListComponent implements OnInit {
   isProfileModalOpen = false;
   isSidebarCollapsed = false;
 
+  // Initial Auth Modal configurations from Query Params
+  initialAuthTab: 'login' | 'register' | 'otp-verify' | 'forgot-password' | 'reset-password' = 'login';
+  initialAuthRole: 'reviewer' | 'company' = 'reviewer';
+
   // Active items
   activeCompanyForEdit: InteriorDesignCompany | null = null;
 
@@ -322,13 +330,35 @@ export class CompaniesListComponent implements OnInit {
   constructor(
     private authService: AuthService,
     private companyService: CompanyService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {
     this.currentUser = this.authService.currentUser;
+
+    // Reactively redirect to landing page if user becomes unauthenticated
+    effect(() => {
+      const user = this.authService.currentUser();
+      const token = localStorage.getItem('token');
+      const hasAuthParam = this.route.snapshot.queryParams['auth'] || window.location.search.includes('auth=');
+      if (!user && !token && !hasAuthParam) {
+        this.router.navigate(['/']);
+      }
+    });
   }
 
   ngOnInit() {
     this.fetchCompanies();
+    this.route.queryParams.subscribe(params => {
+      if (params['auth']) {
+        if (params['auth'] === 'register') {
+          this.initialAuthTab = 'register';
+          this.initialAuthRole = params['role'] === 'company' ? 'company' : 'reviewer';
+        } else {
+          this.initialAuthTab = 'login';
+        }
+        this.isAuthModalOpen = true;
+      }
+    });
   }
 
   fetchCompanies() {
@@ -458,6 +488,8 @@ export class CompaniesListComponent implements OnInit {
   }
 
   openAuthModal() {
+    this.initialAuthTab = 'login';
+    this.initialAuthRole = 'reviewer';
     this.isAuthModalOpen = true;
   }
 

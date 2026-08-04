@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { getPool } = require('../config/db');
+const { sendOtpEmail } = require('../utils/mailer');
 require('dotenv').config();
 
 const EMAIL_PATTERN = /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -61,6 +62,14 @@ const login = async (req, res) => {
       const reviewer = reviewers[0];
       const isMatch = await verifyPassword(password, reviewer.password);
       if (isMatch) {
+        if (!reviewer.verified || reviewer.verified === 0 || reviewer.verified === '0' || reviewer.verified === false) {
+          return res.status(403).json({ 
+            error: 'Your email is not verified. Please verify your account first.', 
+            email: reviewer.email, 
+            role: 'REVIEWER', 
+            unverified: true 
+          });
+        }
         const payload = {
           id: reviewer.id,
           role: 'REVIEWER',
@@ -83,6 +92,14 @@ const login = async (req, res) => {
       const company = companies[0];
       const isMatch = await verifyPassword(password, company.password);
       if (isMatch) {
+        if (!company.verified || company.verified === 0 || company.verified === '0' || company.verified === false) {
+          return res.status(403).json({ 
+            error: 'Your email is not verified. Please verify your account first.', 
+            email: company.email, 
+            role: 'COMPANY', 
+            unverified: true 
+          });
+        }
         const payload = {
           id: company.id,
           role: 'COMPANY',
@@ -165,11 +182,25 @@ const registerReviewer = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     await dbPool.query(
-      'INSERT INTO reviewers (name, email, mobile_number, password) VALUES (?, ?, ?, ?)',
-      [trimmedName, trimmedEmail.toLowerCase(), trimmedMobile, hashedPassword]
+      'INSERT INTO reviewers (name, email, mobile_number, password, verified) VALUES (?, ?, ?, ?, ?)',
+      [trimmedName, trimmedEmail.toLowerCase(), trimmedMobile, hashedPassword, false]
     );
 
-    return res.json({ message: 'Reviewer registered successfully!' });
+    // Generate and send OTP
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const purpose = 'SIGNUP_VERIFICATION';
+    await dbPool.query('DELETE FROM otps WHERE email = ? AND purpose = ?', [trimmedEmail.toLowerCase(), purpose]);
+    await dbPool.query(
+      'INSERT INTO otps (email, otp, purpose, expires_at) VALUES (?, ?, ?, ?)',
+      [trimmedEmail.toLowerCase(), otpCode, purpose, Date.now() + 10 * 60 * 1000]
+    );
+    await sendOtpEmail(trimmedEmail.toLowerCase(), otpCode, purpose);
+
+    return res.json({ 
+      message: 'Reviewer registered successfully! An OTP has been sent to your email for verification.',
+      email: trimmedEmail.toLowerCase(),
+      role: 'reviewer'
+    });
   } catch (error) {
     console.error('Register reviewer error:', error);
     return res.status(500).json({ error: 'Internal server error' });
@@ -235,7 +266,7 @@ const registerCompany = async (req, res) => {
     const { promoVideo } = req.body;
 
     await dbPool.query(
-      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street, youtube, instagram, facebook, whatsapp, before_image, after_image, promo_video) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO companies (name, logo, state, city, location, contact_number, email, password, local_street, youtube, instagram, facebook, whatsapp, before_image, after_image, promo_video, verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         trimmedName,
         trimmedLogo,
@@ -252,11 +283,26 @@ const registerCompany = async (req, res) => {
         whatsapp || '',
         beforeImage || '',
         afterImage || '',
-        promoVideo || ''
+        promoVideo || '',
+        false
       ]
     );
 
-    return res.json({ message: 'Company registered successfully!' });
+    // Generate and send OTP
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const purpose = 'SIGNUP_VERIFICATION';
+    await dbPool.query('DELETE FROM otps WHERE email = ? AND purpose = ?', [trimmedEmail.toLowerCase(), purpose]);
+    await dbPool.query(
+      'INSERT INTO otps (email, otp, purpose, expires_at) VALUES (?, ?, ?, ?)',
+      [trimmedEmail.toLowerCase(), otpCode, purpose, Date.now() + 10 * 60 * 1000]
+    );
+    await sendOtpEmail(trimmedEmail.toLowerCase(), otpCode, purpose);
+
+    return res.json({ 
+      message: 'Company registered successfully! An OTP has been sent to your email for verification.',
+      email: trimmedEmail.toLowerCase(),
+      role: 'company'
+    });
   } catch (error) {
     console.error('Register company error:', error);
     return res.status(500).json({ error: 'Internal server error' });
@@ -378,11 +424,206 @@ const updateProfile = async (req, res) => {
   }
 };
 
+// POST /api/auth/verify-otp
+const verifyOtp = async (req, res) => {
+  const { email, otp, role } = req.body;
+  if (!email || !otp) {
+    return res.status(400).json({ error: 'Email and OTP are required.' });
+  }
+  const dbPool = await getPool();
+  try {
+    const purpose = 'SIGNUP_VERIFICATION';
+    const [otps] = await dbPool.query(
+      'SELECT * FROM otps WHERE email = ? AND otp = ? AND purpose = ?',
+      [email.trim().toLowerCase(), otp.trim(), purpose]
+    );
+    if (otps.length === 0) {
+      return res.status(400).json({ error: 'Invalid OTP code. Please try again.' });
+    }
+    const otpRecord = otps[0];
+    if (BigInt(otpRecord.expires_at) < BigInt(Date.now())) {
+      return res.status(400).json({ error: 'OTP has expired. Please request a new one.' });
+    }
+    
+    // OTP is valid! Mark user as verified
+    const targetTable = role.toUpperCase() === 'COMPANY' ? 'companies' : 'reviewers';
+    await dbPool.query(
+      `UPDATE ${targetTable} SET verified = ? WHERE email = ?`,
+      [true, email.trim().toLowerCase()]
+    );
+
+    // Fetch the updated user details to generate token
+    const [users] = await dbPool.query(
+      `SELECT * FROM ${targetTable} WHERE email = ?`,
+      [email.trim().toLowerCase()]
+    );
+    const user = users[0];
+    
+    // Delete the verified OTP
+    await dbPool.query(
+      'DELETE FROM otps WHERE id = ?',
+      [otpRecord.id]
+    );
+
+    // Generate JWT token
+    const roleString = role.toUpperCase(); // 'REVIEWER' or 'COMPANY'
+    const mobileKey = roleString === 'COMPANY' ? 'contact_number' : 'mobile_number';
+    const payload = {
+      id: user.id,
+      role: roleString,
+      name: user.name,
+      email: user.email,
+      mobileNumber: user[mobileKey]
+    };
+    const token = generateToken({ id: user.id, role: roleString, email: user.email });
+
+    return res.json({ 
+      message: 'Account verified successfully! Logging you in...',
+      ...payload,
+      token
+    });
+  } catch (error) {
+    console.error('Verify OTP error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/auth/resend-otp
+const resendOtp = async (req, res) => {
+  const { email, role } = req.body;
+  if (!email) {
+    return res.status(400).json({ error: 'Email is required.' });
+  }
+  const dbPool = await getPool();
+  try {
+    // Generate new OTP
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const purpose = 'SIGNUP_VERIFICATION';
+    
+    // Delete old OTPs first
+    await dbPool.query('DELETE FROM otps WHERE email = ? AND purpose = ?', [email.trim().toLowerCase(), purpose]);
+    
+    // Save new OTP
+    await dbPool.query(
+      'INSERT INTO otps (email, otp, purpose, expires_at) VALUES (?, ?, ?, ?)',
+      [email.trim().toLowerCase(), otpCode, purpose, Date.now() + 10 * 60 * 1000]
+    );
+    
+    // Send email
+    await sendOtpEmail(email.trim().toLowerCase(), otpCode, purpose);
+    
+    return res.json({ message: 'A new OTP has been sent to your email.' });
+  } catch (error) {
+    console.error('Resend OTP error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/auth/forgot-password
+const forgotPassword = async (req, res) => {
+  const { email } = req.body;
+  if (!email || !email.trim()) {
+    return res.status(400).json({ error: 'Email is required.' });
+  }
+  const trimmedEmail = email.trim().toLowerCase();
+  const dbPool = await getPool();
+  try {
+    // Find email in reviewers or companies
+    const [reviewers] = await dbPool.query('SELECT id FROM reviewers WHERE email = ?', [trimmedEmail]);
+    const [companies] = await dbPool.query('SELECT id FROM companies WHERE email = ?', [trimmedEmail]);
+    
+    if (reviewers.length === 0 && companies.length === 0) {
+      return res.status(404).json({ error: 'No account registered with this email address.' });
+    }
+    
+    // Generate OTP
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const purpose = 'PASSWORD_RESET';
+    
+    // Delete old reset OTPs
+    await dbPool.query('DELETE FROM otps WHERE email = ? AND purpose = ?', [trimmedEmail, purpose]);
+    
+    // Save OTP
+    await dbPool.query(
+      'INSERT INTO otps (email, otp, purpose, expires_at) VALUES (?, ?, ?, ?)',
+      [trimmedEmail, otpCode, purpose, Date.now() + 10 * 60 * 1000]
+    );
+    
+    // Send email
+    await sendOtpEmail(trimmedEmail, otpCode, purpose);
+    
+    return res.json({ message: 'Password reset OTP has been sent to your email.' });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/auth/reset-password
+const resetPassword = async (req, res) => {
+  const { email, otp, newPassword } = req.body;
+  if (!email || !otp || !newPassword) {
+    return res.status(400).json({ error: 'Email, OTP, and New Password are required.' });
+  }
+  if (newPassword.length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+  }
+  const trimmedEmail = email.trim().toLowerCase();
+  const dbPool = await getPool();
+  try {
+    const purpose = 'PASSWORD_RESET';
+    const [otps] = await dbPool.query(
+      'SELECT * FROM otps WHERE email = ? AND otp = ? AND purpose = ?',
+      [trimmedEmail, otp.trim(), purpose]
+    );
+    if (otps.length === 0) {
+      return res.status(400).json({ error: 'Invalid OTP code. Please try again.' });
+    }
+    const otpRecord = otps[0];
+    if (BigInt(otpRecord.expires_at) < BigInt(Date.now())) {
+      return res.status(400).json({ error: 'OTP has expired. Please request a new one.' });
+    }
+    
+    // OTP is valid! Find role of account
+    const [reviewers] = await dbPool.query('SELECT id FROM reviewers WHERE email = ?', [trimmedEmail]);
+    const [companies] = await dbPool.query('SELECT id FROM companies WHERE email = ?', [trimmedEmail]);
+    
+    let targetTable = '';
+    if (reviewers.length > 0) {
+      targetTable = 'reviewers';
+    } else if (companies.length > 0) {
+      targetTable = 'companies';
+    } else {
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+    
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    
+    // Update password (and also auto-verify just in case they were unverified)
+    await dbPool.query(
+      `UPDATE ${targetTable} SET password = ?, verified = ? WHERE email = ?`,
+      [hashedPassword, true, trimmedEmail]
+    );
+    
+    // Delete OTP
+    await dbPool.query('DELETE FROM otps WHERE id = ?', [otpRecord.id]);
+    
+    return res.json({ message: 'Password has been reset successfully! You can now log in.' });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 module.exports = {
   login,
   logout,
   me,
   registerReviewer,
   registerCompany,
-  updateProfile
+  updateProfile,
+  verifyOtp,
+  resendOtp,
+  forgotPassword,
+  resetPassword
 };

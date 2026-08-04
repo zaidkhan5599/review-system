@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -818,6 +818,15 @@ export class CompanyDetailsComponent implements OnInit {
     private companyService: CompanyService
   ) {
     this.currentUser = this.authService.currentUser;
+
+    // Reactively redirect to landing page if user becomes unauthenticated
+    effect(() => {
+      const user = this.authService.currentUser();
+      const token = localStorage.getItem('token');
+      if (!user && !token) {
+        this.router.navigate(['/']);
+      }
+    });
   }
 
   ngOnInit() {
@@ -891,7 +900,7 @@ export class CompanyDetailsComponent implements OnInit {
   }
 
   goBack() {
-    this.router.navigate(['/']);
+    this.router.navigate(['/companies']);
   }
 
   getStarsArray(rating: number): number[] {

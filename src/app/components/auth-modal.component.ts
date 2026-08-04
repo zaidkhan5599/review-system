@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, Output, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
@@ -8,18 +8,28 @@ import { AuthService } from '../services/auth.service';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="modal-backdrop" (click)="onBackdropClick($event)">
+    <div class="modal-backdrop">
       <div class="modal-content" style="max-width: 500px;">
         <div class="modal-header">
           <h3>Login/Sign Up</h3>
-          <button class="close-btn" (click)="closeModal()"><i class="fa-solid fa-xmark"></i></button>
         </div>
         
         <div class="modal-body">
+          <!-- Global Success and Error Banners -->
+          <div *ngIf="successMessage" class="form-success" style="color: var(--success-color); font-size: 0.8rem; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: rgba(95, 122, 104, 0.04); margin-bottom: 0.5rem; display: flex; align-items: flex-start; gap: 0.5rem;">
+            <i class="fa-solid fa-circle-check" style="font-size: 0.95rem; margin-top: 0.1rem; flex-shrink: 0;"></i>
+            <span>{{ successMessage }}</span>
+          </div>
+          
+          <div *ngIf="errorMessage" class="form-warning" style="color: var(--error-color); font-size: 0.8rem; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: rgba(153, 27, 27, 0.04); margin-bottom: 0.5rem; display: flex; align-items: flex-start; gap: 0.5rem;">
+            <i class="fa-solid fa-circle-exclamation" style="font-size: 0.95rem; margin-top: 0.1rem; flex-shrink: 0;"></i>
+            <span>{{ errorMessage }}</span>
+          </div>
+
           <!-- Main Tabs -->
-          <div class="auth-tabs">
-            <button class="auth-tab" [class.active]="activeTab === 'login'" (click)="activeTab = 'login'">Log In</button>
-            <button class="auth-tab" [class.active]="activeTab === 'register'" (click)="activeTab = 'register'">Sign Up</button>
+          <div class="auth-tabs" *ngIf="activeTab === 'login' || activeTab === 'register'">
+            <button class="auth-tab" [class.active]="activeTab === 'login'" (click)="activeTab = 'login'; errorMessage = ''; successMessage = ''">Log In</button>
+            <button class="auth-tab" [class.active]="activeTab === 'register'" (click)="activeTab = 'register'; errorMessage = ''; successMessage = ''">Sign Up</button>
           </div>
 
           <!-- LOGIN FORM -->
@@ -33,9 +43,7 @@ import { AuthService } from '../services/auth.service';
                 <label for="login-pwd">Password *</label>
                 <input type="password" id="login-pwd" name="password" [(ngModel)]="loginData.password" placeholder="••••••••" required>
               </div>
-              <div *ngIf="errorMessage" class="form-warning">
-                <i class="fa-solid fa-circle-exclamation"></i> {{ errorMessage }}
-              </div>
+              <a (click)="activeTab = 'forgot-password'; errorMessage = ''; successMessage = ''" style="align-self: flex-end; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; text-decoration: underline; margin-top: -0.5rem;">Forgot Password?</a>
               <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem; justify-content: center;">Log In</button>
             </form>
           </div>
@@ -71,9 +79,6 @@ import { AuthService } from '../services/auth.service';
               <div class="form-group">
                 <label for="rev-pwd">Password *</label>
                 <input type="password" id="rev-pwd" name="password" [(ngModel)]="reviewerData.password" placeholder="••••••••" required>
-              </div>
-              <div *ngIf="errorMessage" class="form-warning">
-                <i class="fa-solid fa-circle-exclamation"></i> {{ errorMessage }}
               </div>
               <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem; justify-content: center;">Create Reviewer Profile</button>
             </form>
@@ -187,12 +192,66 @@ import { AuthService } from '../services/auth.service';
                 <label for="comp-pwd">Password *</label>
                 <input type="password" id="comp-pwd" name="password" [(ngModel)]="companyData.password" placeholder="••••••••" required>
               </div>
-              <div *ngIf="errorMessage" class="form-warning">
-                <i class="fa-solid fa-circle-exclamation"></i> {{ errorMessage }}
-              </div>
               <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem; justify-content: center;">Register Company Profile</button>
             </form>
           </div>
+
+          <!-- OTP VERIFICATION FORM -->
+          <div *ngIf="activeTab === 'otp-verify'">
+            <form (submit)="onVerifyOtp($event)" style="display: flex; flex-direction: column; gap: 1rem;">
+              <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 0.5rem;">
+                A 6-digit verification code has been sent to <strong>{{ otpEmail }}</strong>. Please enter it below to verify your account.
+              </p>
+              <div class="form-group">
+                <label for="otp-code">Verification Code *</label>
+                <input type="text" id="otp-code" name="otpCode" [(ngModel)]="otpCode" placeholder="e.g. 123456" maxlength="6" style="text-align: center; font-size: 1.35rem; letter-spacing: 0.25em; font-weight: 700;" required>
+              </div>
+              <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem; justify-content: center;">Verify Account</button>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem;">
+                <a (click)="onResendOtp()" style="font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; text-decoration: underline;">Resend OTP</a>
+                <a (click)="activeTab = 'login'; errorMessage = ''; successMessage = ''" style="font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; text-decoration: underline;">Back to Login</a>
+              </div>
+            </form>
+          </div>
+
+          <!-- FORGOT PASSWORD FORM -->
+          <div *ngIf="activeTab === 'forgot-password'">
+            <form (submit)="onForgotPassword($event)" style="display: flex; flex-direction: column; gap: 1rem;">
+              <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 0.5rem;">
+                Enter your registered email address below. We'll send you an OTP to reset your password.
+              </p>
+              <div class="form-group">
+                <label for="forgot-email">Email Address *</label>
+                <input type="email" id="forgot-email" name="forgotEmail" [(ngModel)]="forgotEmail" placeholder="e.g. john@example.com" required>
+              </div>
+              <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem; justify-content: center;">Send Reset OTP</button>
+              <a (click)="activeTab = 'login'; errorMessage = ''; successMessage = ''" style="align-self: center; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; text-decoration: underline; margin-top: 0.5rem;">Back to Login</a>
+            </form>
+          </div>
+
+          <!-- RESET PASSWORD FORM -->
+          <div *ngIf="activeTab === 'reset-password'">
+            <form (submit)="onResetPassword($event)" style="display: flex; flex-direction: column; gap: 1rem;">
+              <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 0.5rem;">
+                Please enter the 6-digit OTP sent to <strong>{{ otpEmail }}</strong> and choose a new password.
+              </p>
+              <div class="form-group">
+                <label for="reset-code">6-Digit Reset OTP *</label>
+                <input type="text" id="reset-code" name="resetCode" [(ngModel)]="resetCode" placeholder="e.g. 123456" maxlength="6" style="text-align: center; font-size: 1.35rem; letter-spacing: 0.25em; font-weight: 700;" required>
+              </div>
+              <div class="form-group">
+                <label for="new-pwd">New Password (Min. 6 chars) *</label>
+                <input type="password" id="new-pwd" name="newPassword" [(ngModel)]="newPassword" placeholder="••••••••" required>
+              </div>
+              <div class="form-group">
+                <label for="confirm-pwd">Confirm New Password *</label>
+                <input type="password" id="confirm-pwd" name="confirmPassword" [(ngModel)]="confirmPassword" placeholder="••••••••" required>
+              </div>
+              <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem; justify-content: center;">Reset Password</button>
+              <a (click)="activeTab = 'login'; errorMessage = ''; successMessage = ''" style="align-self: center; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; text-decoration: underline; margin-top: 0.5rem;">Cancel and Back to Login</a>
+            </form>
+          </div>
+
         </div>
       </div>
     </div>
@@ -202,9 +261,10 @@ export class AuthModalComponent {
   @Output() close = new EventEmitter<void>();
   @Output() success = new EventEmitter<void>();
 
-  activeTab: 'login' | 'register' = 'login';
-  registerRole: 'reviewer' | 'company' = 'reviewer';
+  @Input() activeTab: 'login' | 'register' | 'otp-verify' | 'forgot-password' | 'reset-password' = 'login';
+  @Input() registerRole: 'reviewer' | 'company' = 'reviewer';
   errorMessage = '';
+  successMessage = '';
 
   loginData = {
     identifier: '',
@@ -237,6 +297,15 @@ export class AuthModalComponent {
     password: ''
   };
 
+  // OTP & Password Reset details
+  otpEmail = '';
+  otpRole = '';
+  otpCode = '';
+  forgotEmail = '';
+  resetCode = '';
+  newPassword = '';
+  confirmPassword = '';
+
   constructor(private authService: AuthService) {}
 
   closeModal() {
@@ -244,14 +313,13 @@ export class AuthModalComponent {
   }
 
   onBackdropClick(event: MouseEvent) {
-    if (event.target === event.currentTarget) {
-      this.closeModal();
-    }
+    // Dismissal via backdrop click is disabled
   }
 
   onLogin(event: Event) {
     event.preventDefault();
     this.errorMessage = '';
+    this.successMessage = '';
     
     if (!this.loginData.identifier || !this.loginData.identifier.trim()) {
       this.errorMessage = 'Email or Mobile Number is required.';
@@ -268,7 +336,15 @@ export class AuthModalComponent {
         this.closeModal();
       },
       error: (err) => {
-        this.errorMessage = err.error?.error || 'Invalid credentials or connection error.';
+        if (err.status === 403 && err.error?.unverified) {
+          this.otpEmail = err.error.email;
+          this.otpRole = err.error.role.toLowerCase();
+          this.activeTab = 'otp-verify';
+          this.successMessage = 'Your email is not verified yet. An OTP has been sent. Please verify below.';
+          this.errorMessage = '';
+        } else {
+          this.errorMessage = err.error?.error || 'Invalid credentials or connection error.';
+        }
       }
     });
   }
@@ -276,6 +352,7 @@ export class AuthModalComponent {
   onRegisterReviewer(event: Event) {
     event.preventDefault();
     this.errorMessage = '';
+    this.successMessage = '';
     
     if (!this.reviewerData.name || !this.reviewerData.name.trim()) {
       this.errorMessage = 'Full Name is required.';
@@ -305,13 +382,12 @@ export class AuthModalComponent {
     }
     
     this.authService.registerReviewer(this.reviewerData).subscribe({
-      next: () => {
-        // Auto-login or toggle to login tab with notice
-        this.loginData.identifier = this.reviewerData.email;
-        this.loginData.password = this.reviewerData.password;
-        this.activeTab = 'login';
+      next: (res) => {
+        this.otpEmail = this.reviewerData.email.toLowerCase();
+        this.otpRole = 'reviewer';
+        this.activeTab = 'otp-verify';
         this.reviewerData = { name: '', email: '', mobileNumber: '', password: '' };
-        this.errorMessage = 'Sign up successful! Please log in.';
+        this.successMessage = res.message || 'Registration successful! An OTP has been sent to your email.';
       },
       error: (err) => {
         this.errorMessage = err.error?.error || 'Error during sign up.';
@@ -322,6 +398,7 @@ export class AuthModalComponent {
   onRegisterCompany(event: Event) {
     event.preventDefault();
     this.errorMessage = '';
+    this.successMessage = '';
     
     if (!this.companyData.name || !this.companyData.name.trim()) {
       this.errorMessage = 'Company Name is required.';
@@ -367,17 +444,109 @@ export class AuthModalComponent {
     }
     
     this.authService.registerCompany(this.companyData).subscribe({
-      next: () => {
-        this.loginData.identifier = this.companyData.email;
-        this.loginData.password = this.companyData.password;
-        this.activeTab = 'login';
+      next: (res) => {
+        this.otpEmail = this.companyData.email.toLowerCase();
+        this.otpRole = 'company';
+        this.activeTab = 'otp-verify';
         this.companyData = {
           name: '', logo: '', state: '', city: '', location: '', localStreet: '', youtube: '', instagram: '', facebook: '', whatsapp: '', beforeImage: '', afterImage: '', promoVideo: '', contactNumber: '', email: '', password: ''
         };
-        this.errorMessage = 'Company registration successful! Please log in.';
+        this.successMessage = res.message || 'Company registration successful! An OTP has been sent to your email.';
       },
       error: (err) => {
         this.errorMessage = err.error?.error || 'Error during company registration.';
+      }
+    });
+  }
+
+  onVerifyOtp(event: Event) {
+    event.preventDefault();
+    this.errorMessage = '';
+    this.successMessage = '';
+    
+    if (!this.otpCode || this.otpCode.trim().length !== 6) {
+      this.errorMessage = 'Please enter a valid 6-digit OTP code.';
+      return;
+    }
+    
+    this.authService.verifyOtp(this.otpEmail, this.otpCode.trim(), this.otpRole).subscribe({
+      next: (res) => {
+        this.success.emit();
+        this.closeModal();
+        this.otpCode = '';
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.error || 'OTP verification failed.';
+      }
+    });
+  }
+
+  onResendOtp() {
+    this.errorMessage = '';
+    this.successMessage = '';
+    
+    this.authService.resendOtp(this.otpEmail, this.otpRole).subscribe({
+      next: (res) => {
+        this.successMessage = res.message || 'A new OTP has been sent.';
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.error || 'Failed to resend OTP.';
+      }
+    });
+  }
+
+  onForgotPassword(event: Event) {
+    event.preventDefault();
+    this.errorMessage = '';
+    this.successMessage = '';
+    
+    if (!this.forgotEmail || !this.forgotEmail.trim()) {
+      this.errorMessage = 'Email address is required.';
+      return;
+    }
+    
+    this.authService.forgotPassword(this.forgotEmail.trim()).subscribe({
+      next: (res) => {
+        this.otpEmail = this.forgotEmail.trim().toLowerCase();
+        this.activeTab = 'reset-password';
+        this.successMessage = res.message || 'An OTP has been sent to your email.';
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.error || 'Failed to request password reset.';
+      }
+    });
+  }
+
+  onResetPassword(event: Event) {
+    event.preventDefault();
+    this.errorMessage = '';
+    this.successMessage = '';
+    
+    if (!this.resetCode || this.resetCode.trim().length !== 6) {
+      this.errorMessage = 'Please enter a valid 6-digit OTP code.';
+      return;
+    }
+    if (!this.newPassword || this.newPassword.length < 6) {
+      this.errorMessage = 'New password must be at least 6 characters.';
+      return;
+    }
+    if (this.newPassword !== this.confirmPassword) {
+      this.errorMessage = 'Passwords do not match.';
+      return;
+    }
+    
+    this.authService.resetPassword(this.otpEmail, this.resetCode.trim(), this.newPassword).subscribe({
+      next: (res) => {
+        this.activeTab = 'login';
+        this.loginData.identifier = this.otpEmail;
+        this.loginData.password = '';
+        this.successMessage = res.message || 'Password reset successfully! Please log in.';
+        this.resetCode = '';
+        this.newPassword = '';
+        this.confirmPassword = '';
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.error || 'Failed to reset password.';
       }
     });
   }

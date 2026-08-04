@@ -158,6 +158,17 @@ async function initDb() {
         FOREIGN KEY (reviewer_id) REFERENCES reviewers(id) ON DELETE SET NULL
       )
     `);
+
+    // 4. Create OTPs Table in Postgres
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS otps (
+        id SERIAL PRIMARY KEY,
+        email VARCHAR(255) NOT NULL,
+        otp VARCHAR(6) NOT NULL,
+        purpose VARCHAR(50) NOT NULL,
+        expires_at BIGINT NOT NULL
+      )
+    `);
   } else {
     // 1. Create Reviewers Table in MySQL
     await dbPool.query(`
@@ -213,6 +224,64 @@ async function initDb() {
         FOREIGN KEY (reviewer_id) REFERENCES reviewers(id) ON DELETE SET NULL
       )
     `);
+
+    // 4. Create OTPs Table in MySQL
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS otps (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        email VARCHAR(255) NOT NULL,
+        otp VARCHAR(6) NOT NULL,
+        purpose VARCHAR(50) NOT NULL,
+        expires_at BIGINT NOT NULL
+      )
+    `);
+  }
+
+  // Schema Migration: Add verified column (to preserve existing data and add it as default FALSE for future registrations)
+  try {
+    let revHasVerified = false;
+    if (dbPool.isPg) {
+      const [cols] = await dbPool.query(`
+        SELECT column_name FROM information_schema.columns 
+        WHERE table_name = 'reviewers' AND column_name = 'verified'
+      `);
+      revHasVerified = cols.length > 0;
+    } else {
+      const [cols] = await dbPool.query(`
+        SELECT column_name FROM information_schema.columns 
+        WHERE table_schema = DATABASE() AND table_name = 'reviewers' AND column_name = 'verified'
+      `);
+      revHasVerified = cols.length > 0;
+    }
+
+    if (!revHasVerified) {
+      await dbPool.query(`ALTER TABLE reviewers ADD COLUMN verified BOOLEAN DEFAULT FALSE`);
+      await dbPool.query(`UPDATE reviewers SET verified = TRUE`);
+      console.log('Successfully added verified column to reviewers table and verified existing records.');
+    }
+
+    let compHasVerified = false;
+    if (dbPool.isPg) {
+      const [cols] = await dbPool.query(`
+        SELECT column_name FROM information_schema.columns 
+        WHERE table_name = 'companies' AND column_name = 'verified'
+      `);
+      compHasVerified = cols.length > 0;
+    } else {
+      const [cols] = await dbPool.query(`
+        SELECT column_name FROM information_schema.columns 
+        WHERE table_schema = DATABASE() AND table_name = 'companies' AND column_name = 'verified'
+      `);
+      compHasVerified = cols.length > 0;
+    }
+
+    if (!compHasVerified) {
+      await dbPool.query(`ALTER TABLE companies ADD COLUMN verified BOOLEAN DEFAULT FALSE`);
+      await dbPool.query(`UPDATE companies SET verified = TRUE`);
+      console.log('Successfully added verified column to companies table and verified existing records.');
+    }
+  } catch (verErr) {
+    console.warn('Database schema migration warning (verified column):', verErr.message);
   }
 
   // Schema Migration: Add local_street, social, and before/after image columns if not exists

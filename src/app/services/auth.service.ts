@@ -20,7 +20,14 @@ export class AuthService {
   // Stores the current user state
   currentUser = signal<User | null>(null);
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+    this.checkSession().subscribe({
+      error: () => {
+        localStorage.removeItem('token');
+        this.currentUser.set(null);
+      }
+    });
+  }
 
   // Standard request options
   private options = { withCredentials: true };
@@ -78,5 +85,28 @@ export class AuthService {
         this.currentUser.set(user);
       })
     );
+  }
+
+  verifyOtp(email: string, otp: string, role: string): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/verify-otp`, { email, otp, role }, this.options).pipe(
+      tap(res => {
+        if (res && res.token) {
+          localStorage.setItem('token', res.token);
+          this.currentUser.set(res);
+        }
+      })
+    );
+  }
+
+  resendOtp(email: string, role: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/resend-otp`, { email, role });
+  }
+
+  forgotPassword(email: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/forgot-password`, { email });
+  }
+
+  resetPassword(email: string, otp: string, newPassword: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/reset-password`, { email, otp, newPassword });
   }
 }
