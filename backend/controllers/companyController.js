@@ -571,6 +571,126 @@ const updateReview = async (req, res) => {
   }
 };
 
+// GET /api/companies/:id/portfolio
+const getCompanyPortfolio = async (req, res) => {
+  const { id } = req.params;
+  const companyId = parseInt(id, 10);
+  const dbPool = await getPool();
+  try {
+    const [items] = await dbPool.query(
+      'SELECT id, company_id as companyId, title, description, image, category, created_at as createdAt, appreciations, views, budget, area, year, tags FROM portfolio_items WHERE company_id = ? ORDER BY created_at DESC',
+      [companyId]
+    );
+    return res.json(items);
+  } catch (error) {
+    console.error('Error fetching company portfolio:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/companies/:id/portfolio
+const addPortfolioItem = async (req, res) => {
+  const { id } = req.params;
+  const companyId = parseInt(id, 10);
+
+  if (!req.user || (req.user.role !== 'ADMIN' && (req.user.role !== 'COMPANY' || req.user.id !== companyId))) {
+    return res.status(403).json({ error: 'Access denied. You can only add portfolio items for your own company.' });
+  }
+
+  const { title, description, image, category, budget, area, year, tags } = req.body;
+  if (!title || !category || !image) {
+    return res.status(400).json({ error: 'Title, category, and image are required.' });
+  }
+
+  const dbPool = await getPool();
+  try {
+    const timestamp = Date.now();
+    const [result] = await dbPool.query(
+      'INSERT INTO portfolio_items (company_id, title, description, image, category, created_at, appreciations, views, budget, area, year, tags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [companyId, title, description || '', image, category, timestamp, 0, 0, budget || '', area || '', year || '', tags || '']
+    );
+    
+    return res.json({
+      id: result.insertId,
+      companyId,
+      title,
+      description: description || '',
+      image,
+      category,
+      createdAt: timestamp,
+      appreciations: 0,
+      views: 0,
+      budget: budget || '',
+      area: area || '',
+      year: year || '',
+      tags: tags || ''
+    });
+  } catch (error) {
+    console.error('Error adding portfolio item:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// DELETE /api/companies/portfolio/:itemId
+const deletePortfolioItem = async (req, res) => {
+  const { itemId } = req.params;
+  const targetItemId = parseInt(itemId, 10);
+  const dbPool = await getPool();
+  try {
+    const [items] = await dbPool.query('SELECT * FROM portfolio_items WHERE id = ?', [targetItemId]);
+    if (items.length === 0) {
+      return res.status(404).json({ error: 'Portfolio item not found.' });
+    }
+    
+    const item = items[0];
+    if (!req.user || (req.user.role !== 'ADMIN' && (req.user.role !== 'COMPANY' || req.user.id !== item.company_id))) {
+      return res.status(403).json({ error: 'Access denied. You can only delete portfolio items for your own company.' });
+    }
+
+    await dbPool.query('DELETE FROM portfolio_items WHERE id = ?', [targetItemId]);
+    return res.json({ message: 'Portfolio item deleted successfully.' });
+  } catch (error) {
+    console.error('Error deleting portfolio item:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/companies/portfolio/:itemId/appreciate
+const appreciatePortfolioItem = async (req, res) => {
+  const { itemId } = req.params;
+  const targetItemId = parseInt(itemId, 10);
+  const dbPool = await getPool();
+  try {
+    await dbPool.query('UPDATE portfolio_items SET appreciations = appreciations + 1 WHERE id = ?', [targetItemId]);
+    const [items] = await dbPool.query('SELECT appreciations FROM portfolio_items WHERE id = ?', [targetItemId]);
+    if (items.length === 0) {
+      return res.status(404).json({ error: 'Portfolio item not found.' });
+    }
+    return res.json({ success: true, appreciations: items[0].appreciations });
+  } catch (error) {
+    console.error('Error appreciating portfolio item:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// POST /api/companies/portfolio/:itemId/view
+const viewPortfolioItem = async (req, res) => {
+  const { itemId } = req.params;
+  const targetItemId = parseInt(itemId, 10);
+  const dbPool = await getPool();
+  try {
+    await dbPool.query('UPDATE portfolio_items SET views = views + 1 WHERE id = ?', [targetItemId]);
+    const [items] = await dbPool.query('SELECT views FROM portfolio_items WHERE id = ?', [targetItemId]);
+    if (items.length === 0) {
+      return res.status(404).json({ error: 'Portfolio item not found.' });
+    }
+    return res.json({ success: true, views: items[0].views });
+  } catch (error) {
+    console.error('Error viewing portfolio item:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 module.exports = {
   getAllCompanies,
   getCompanyById,
@@ -583,4 +703,9 @@ module.exports = {
   verifyReview,
   deleteReview,
   updateReview,
+  getCompanyPortfolio,
+  addPortfolioItem,
+  deletePortfolioItem,
+  appreciatePortfolioItem,
+  viewPortfolioItem,
 };

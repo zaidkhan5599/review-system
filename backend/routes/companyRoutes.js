@@ -20,4 +20,11 @@ router.delete('/reviews/:reviewId', authMiddleware, companyController.deleteRevi
 router.put('/:id', authMiddleware, companyController.updateCompany); // Admin only
 router.put('/reviews/:reviewId', authMiddleware, companyController.updateReview); // Admin only
 
+// Portfolio routes
+router.get('/:id/portfolio', companyController.getCompanyPortfolio);
+router.post('/:id/portfolio', authMiddleware, companyController.addPortfolioItem);
+router.delete('/portfolio/:itemId', authMiddleware, companyController.deletePortfolioItem);
+router.post('/portfolio/:itemId/appreciate', companyController.appreciatePortfolioItem);
+router.post('/portfolio/:itemId/view', companyController.viewPortfolioItem);
+
 module.exports = router;

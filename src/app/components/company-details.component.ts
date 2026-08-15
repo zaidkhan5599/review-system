@@ -232,25 +232,33 @@ interface Toast {
             </div>
           </div>
 
-          <!-- Social media icons -->
-          <div style="display: flex; flex-direction: column; gap: 0.65rem; min-width: 180px;">
-            <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em;">Social Channels</span>
-            <div class="social-links-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-              <a *ngIf="company.youtube" [href]="company.youtube" target="_blank" class="social-link-btn youtube" title="YouTube">
-                <i class="fa-brands fa-youtube"></i>
-              </a>
-              <a *ngIf="company.instagram" [href]="company.instagram" target="_blank" class="social-link-btn instagram" title="Instagram">
-                <i class="fa-brands fa-instagram"></i>
-              </a>
-              <a *ngIf="company.facebook" [href]="company.facebook" target="_blank" class="social-link-btn facebook" title="Facebook">
-                <i class="fa-brands fa-facebook"></i>
-              </a>
-              <a *ngIf="company.whatsapp" [href]="company.whatsapp" target="_blank" class="social-link-btn whatsapp" title="WhatsApp">
-                <i class="fa-brands fa-whatsapp"></i>
-              </a>
-              <span *ngIf="!company.youtube && !company.instagram && !company.facebook && !company.whatsapp" style="font-size: 0.8rem; color: var(--text-secondary); font-style: italic;">
-                None provided
-              </span>
+          <!-- Portfolio CTA & Social Channels -->
+          <div style="display: flex; flex-direction: column; gap: 1.25rem; min-width: 200px;">
+            <button class="btn btn-primary" 
+                    style="background: var(--text-primary); border-radius: 9999px; gap: 0.5rem; justify-content: center; font-size: 0.85rem; padding: 0.75rem 1.5rem; width: 100%; box-shadow: 0 4px 12px rgba(0,0,0,0.06); transition: var(--transition-smooth);"
+                    (click)="goToPortfolio()">
+              <i class="fa-solid fa-images"></i> View Showcase Portfolio
+            </button>
+            
+            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+              <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em;">Social Channels</span>
+              <div class="social-links-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <a *ngIf="company.youtube" [href]="company.youtube" target="_blank" class="social-link-btn youtube" title="YouTube">
+                  <i class="fa-brands fa-youtube"></i>
+                </a>
+                <a *ngIf="company.instagram" [href]="company.instagram" target="_blank" class="social-link-btn instagram" title="Instagram">
+                  <i class="fa-brands fa-instagram"></i>
+                </a>
+                <a *ngIf="company.facebook" [href]="company.facebook" target="_blank" class="social-link-btn facebook" title="Facebook">
+                  <i class="fa-brands fa-facebook"></i>
+                </a>
+                <a *ngIf="company.whatsapp" [href]="company.whatsapp" target="_blank" class="social-link-btn whatsapp" title="WhatsApp">
+                  <i class="fa-brands fa-whatsapp"></i>
+                </a>
+                <span *ngIf="!company.youtube && !company.instagram && !company.facebook && !company.whatsapp" style="font-size: 0.8rem; color: var(--text-secondary); font-style: italic;">
+                  None provided
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -901,6 +909,12 @@ export class CompanyDetailsComponent implements OnInit {
 
   goBack() {
     this.router.navigate(['/companies']);
+  }
+
+  goToPortfolio() {
+    if (this.company?.id) {
+      this.router.navigate(['/company', this.company.id, 'portfolio']);
+    }
   }
 
   getStarsArray(rating: number): number[] {

@@ -44,6 +44,22 @@ export interface InteriorDesignCompany {
   extraVideo3?: string;
 }
 
+export interface PortfolioItem {
+  id?: number;
+  companyId: number;
+  title: string;
+  description: string;
+  image: string;
+  category: string;
+  createdAt?: number;
+  appreciations?: number;
+  views?: number;
+  budget?: string;
+  area?: string;
+  year?: string;
+  tags?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -90,5 +106,25 @@ export class CompanyService {
 
   updateReview(reviewId: number, payload: { rating: number; comment: string; verified: boolean; status: string }): Observable<Review> {
     return this.http.put<Review>(`${this.companiesApiUrl}/reviews/${reviewId}`, payload, this.options);
+  }
+
+  getCompanyPortfolio(companyId: number): Observable<PortfolioItem[]> {
+    return this.http.get<PortfolioItem[]>(`${this.companiesApiUrl}/${companyId}/portfolio`);
+  }
+
+  addPortfolioItem(companyId: number, item: PortfolioItem): Observable<PortfolioItem> {
+    return this.http.post<PortfolioItem>(`${this.companiesApiUrl}/${companyId}/portfolio`, item, this.options);
+  }
+
+  deletePortfolioItem(itemId: number): Observable<any> {
+    return this.http.delete(`${this.companiesApiUrl}/portfolio/${itemId}`, this.options);
+  }
+
+  appreciatePortfolioItem(itemId: number): Observable<any> {
+    return this.http.post(`${this.companiesApiUrl}/portfolio/${itemId}/appreciate`, {}, this.options);
+  }
+
+  viewPortfolioItem(itemId: number): Observable<any> {
+    return this.http.post(`${this.companiesApiUrl}/portfolio/${itemId}/view`, {}, this.options);
   }
 }

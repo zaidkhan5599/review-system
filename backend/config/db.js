@@ -169,6 +169,26 @@ async function initDb() {
         expires_at BIGINT NOT NULL
       )
     `);
+
+    // 5. Create Portfolio Items Table in Postgres
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS portfolio_items (
+        id SERIAL PRIMARY KEY,
+        company_id INT NOT NULL,
+        title VARCHAR(255) NOT NULL,
+        description TEXT,
+        image TEXT,
+        category VARCHAR(100) NOT NULL,
+        created_at BIGINT NOT NULL,
+        appreciations INT DEFAULT 0,
+        views INT DEFAULT 0,
+        budget VARCHAR(100),
+        area VARCHAR(100),
+        year VARCHAR(10),
+        tags TEXT,
+        FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+      )
+    `);
   } else {
     // 1. Create Reviewers Table in MySQL
     await dbPool.query(`
@@ -233,6 +253,26 @@ async function initDb() {
         otp VARCHAR(6) NOT NULL,
         purpose VARCHAR(50) NOT NULL,
         expires_at BIGINT NOT NULL
+      )
+    `);
+
+    // 5. Create Portfolio Items Table in MySQL
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS portfolio_items (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL,
+        title VARCHAR(255) NOT NULL,
+        description TEXT,
+        image LONGTEXT,
+        category VARCHAR(100) NOT NULL,
+        created_at BIGINT NOT NULL,
+        appreciations INT DEFAULT 0,
+        views INT DEFAULT 0,
+        budget VARCHAR(100),
+        area VARCHAR(100),
+        year VARCHAR(10),
+        tags TEXT,
+        FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
       )
     `);
   }
@@ -317,6 +357,37 @@ async function initDb() {
     }
   } catch (migErr) {
     console.warn('Database schema migration warning (columns):', migErr.message);
+  }
+
+  // Schema Migration: Add Behance columns to portfolio_items table if not exists
+  const portfolioTargetColumns = [
+    { name: 'appreciations', typePg: 'INT DEFAULT 0', typeMysql: 'INT DEFAULT 0' },
+    { name: 'views', typePg: 'INT DEFAULT 0', typeMysql: 'INT DEFAULT 0' },
+    { name: 'budget', typePg: 'TEXT', typeMysql: 'VARCHAR(100)' },
+    { name: 'area', typePg: 'TEXT', typeMysql: 'VARCHAR(100)' },
+    { name: 'year', typePg: 'TEXT', typeMysql: 'VARCHAR(10)' },
+    { name: 'tags', typePg: 'TEXT', typeMysql: 'TEXT' }
+  ];
+  try {
+    for (const col of portfolioTargetColumns) {
+      if (dbPool.isPg) {
+        await dbPool.query(`ALTER TABLE portfolio_items ADD COLUMN IF NOT EXISTS ${col.name} ${col.typePg}`);
+      } else {
+        const [columns] = await dbPool.query(`
+          SELECT column_name 
+          FROM information_schema.columns 
+          WHERE table_schema = DATABASE() 
+            AND table_name = 'portfolio_items' 
+            AND column_name = ?
+        `, [col.name]);
+        if (columns.length === 0) {
+          await dbPool.query(`ALTER TABLE portfolio_items ADD COLUMN ${col.name} ${col.typeMysql}`);
+          console.log(`Successfully added ${col.name} column to portfolio_items table in MySQL.`);
+        }
+      }
+    }
+  } catch (migErr) {
+    console.warn('Database schema migration warning (portfolio_items columns):', migErr.message);
   }
 
   // Update existing companies to have demo social links & before/after images if empty (for demonstration)
@@ -417,6 +488,118 @@ async function initDb() {
       );
     }
     console.log('Sample data seeded successfully.');
+  }
+
+  // Seed sample portfolio items if empty
+  try {
+    const [portRows] = await dbPool.query('SELECT COUNT(*) as count FROM portfolio_items');
+    const portCount = parseInt(portRows[0].count, 10);
+    if (portCount === 0) {
+      console.log('Seeding initial sample portfolio items...');
+      const [dbCompanies] = await dbPool.query('SELECT id, name FROM companies');
+      const sampleImages = {
+        'Living Room': 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=800&q=80',
+        'Kitchen': 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80',
+        'Bedroom': 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=800&q=80',
+        'Office': 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80',
+        'Dining Room': 'https://images.unsplash.com/photo-1617806118233-18e1db207f62?auto=format&fit=crop&w=800&q=80',
+        'Commercial': 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80'
+      };
+      
+      const timestamp = Date.now();
+      for (const comp of dbCompanies) {
+        const projects = [
+          [
+            `${comp.name} Modern Living Space`, 
+            `A minimalist yet warm living room design emphasizing clean lines, natural wood elements, and bespoke ambient lighting for a relaxing home environment.`, 
+            sampleImages['Living Room'], 
+            'Living Room', 
+            timestamp,
+            78, // appreciations
+            345, // views
+            "₹6 - ₹8 Lakhs", // budget
+            "1,200 sq ft", // area
+            "2026", // year
+            "Minimalist, Natural Wood, Cozy, Ambient Lighting" // tags
+          ],
+          [
+            `${comp.name} Contemporary Kitchen`, 
+            `An open-layout modular kitchen featuring premium soft-close cabinets, quartz countertops, and smart integrated appliances with a sage green color theme.`, 
+            sampleImages['Kitchen'], 
+            'Kitchen', 
+            timestamp,
+            92, // appreciations
+            412, // views
+            "₹5 - ₹7 Lakhs", // budget
+            "350 sq ft", // area
+            "2025", // year
+            "Modular, Sage Green, Quartz Countertops, Smart Kitchen" // tags
+          ],
+          [
+            `${comp.name} Serene Master Bedroom`, 
+            `A luxurious bedroom designed with custom headboard upholstery, warm lighting schemes, walk-in wardrobe storage, and cozy organic textures.`, 
+            sampleImages['Bedroom'], 
+            'Bedroom', 
+            timestamp,
+            64, // appreciations
+            290, // views
+            "₹4 - ₹6 Lakhs", // budget
+            "450 sq ft", // area
+            "2026", // year
+            "Serene, Luxury Headboard, Warm Lights, Organic Textures" // tags
+          ],
+          [
+            `${comp.name} Ergonomic Home Office`, 
+            `A productive workspace featuring built-in bookshelves, an adjustable height desk, clutter-free wire management, and comfortable acoustic panels.`, 
+            sampleImages['Office'], 
+            'Office', 
+            timestamp,
+            51, // appreciations
+            210, // views
+            "₹3 - ₹5 Lakhs", // budget
+            "250 sq ft", // area
+            "2026", // year
+            "Productive, Ergonomic Desk, Bookshelves, Wire Management" // tags
+          ],
+          [
+            `${comp.name} Elegant Dining Suite`, 
+            `A luxury dining room layout featuring a custom solid oak table, plush velvet chairs, statement gold pendant lighting, and a mirror feature wall.`, 
+            sampleImages['Dining Room'], 
+            'Dining Room', 
+            timestamp,
+            88, // appreciations
+            390, // views
+            "₹5 - ₹8 Lakhs", // budget
+            "320 sq ft", // area
+            "2025", // year
+            "Luxury, Solid Oak Table, Velvet Chairs, Gold Accent, Mirror Wall" // tags
+          ],
+          [
+            `${comp.name} Premium Corporate Headquarters`, 
+            `A high-end corporate office design prioritizing open collaborations, sleek conference glass partitions, ergonomic pods, and architectural green walls.`, 
+            sampleImages['Commercial'], 
+            'Commercial', 
+            timestamp,
+            120, // appreciations
+            580, // views
+            "₹25 - ₹35 Lakhs", // budget
+            "3,500 sq ft", // area
+            "2026", // year
+            "Corporate, Open Workspace, Glass Partition, Vertical Garden, Ergonomic" // tags
+          ]
+        ];
+        
+        for (const proj of projects) {
+          await dbPool.query(
+            'INSERT INTO portfolio_items (company_id, title, description, image, category, created_at, appreciations, views, budget, area, year, tags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [comp.id, proj[0], proj[1], proj[2], proj[3], proj[4], proj[5], proj[6], proj[7], proj[8], proj[9], proj[10]]
+          );
+        }
+      }
+      console.log('Sample portfolio items seeded successfully.');
+    }
+  } catch (portErr) {
+    console.warn('Could not seed portfolio items:', portErr.message);
   }
 }
 

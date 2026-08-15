@@ -4,6 +4,7 @@ import { AuthService } from './services/auth.service';
 import { LandingComponent } from './components/landing.component';
 import { CompaniesListComponent } from './components/companies-list.component';
 import { CompanyDetailsComponent } from './components/company-details.component';
+import { CompanyPortfolioComponent } from './components/company-portfolio.component';
 
 const authGuard = (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
   const authService = inject(AuthService);
@@ -22,5 +23,6 @@ export const routes: Routes = [
   { path: '', component: LandingComponent },
   { path: 'companies', component: CompaniesListComponent, canActivate: [authGuard] },
   { path: 'company/:id', component: CompanyDetailsComponent, canActivate: [authGuard] },
+  { path: 'company/:id/portfolio', component: CompanyPortfolioComponent, canActivate: [authGuard] },
   { path: '**', redirectTo: '' }
 ];
