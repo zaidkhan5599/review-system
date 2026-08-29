@@ -2,8 +2,10 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService } from '../services/auth.service';
 import { CompanyService, InteriorDesignCompany, PortfolioItem } from '../services/company.service';
+import { MarketplaceService, IdeaBoard } from '../services/marketplace.service';
 
 interface Toast {
   id: number;
@@ -145,6 +147,15 @@ interface Toast {
                 <h2 class="case-study-heading">Project Design Brief</h2>
                 <div class="heading-line"></div>
                 <p class="case-study-description">{{ selectedItem.description || 'No description available for this project.' }}</p>
+
+                <!-- 3D Walkthrough Embed (If available) -->
+                <div class="case-study-walkthrough" *ngIf="selectedItem.walkthrough_3d || selectedItem.walkthrough3d" style="margin-top: 2rem;">
+                  <h2 class="case-study-heading"><i class="fa-solid fa-cube"></i> Interactive 3D Walkthrough</h2>
+                  <div class="heading-line"></div>
+                  <div class="iframe-container" style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px; border: 1px solid var(--card-border); margin-top: 1rem;">
+                    <iframe [src]="getSafe3dUrl(selectedItem.walkthrough_3d || selectedItem.walkthrough3d)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allowfullscreen></iframe>
+                  </div>
+                </div>
                 
                 <!-- Sub project imagery / detail layout -->
                 <div class="details-spec-badge-row" *ngIf="selectedItem.tags">
@@ -180,6 +191,22 @@ interface Toast {
                 <i class="fa-solid fa-thumbs-up"></i> 
                 {{ hasAppreciated(selectedItem.id!) ? 'Project Appreciated' : 'Appreciate Project' }}
               </button>
+
+              <!-- Save to Board CTA (Visible to Reviewers only) -->
+              <div *ngIf="currentUser() && currentUser().role === 'REVIEWER'" class="save-to-board-container" style="margin-top: 0.75rem; position: relative;">
+                <button class="btn-save-to-board" (click)="toggleBoardDropdown()" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--card-border); background: #ffffff; color: var(--text-primary); font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: var(--transition-smooth);">
+                  <i class="fa-solid fa-folder-plus"></i> Collect in Idea Board
+                </button>
+                <div class="board-dropdown" *ngIf="showBoardDropdown" style="position: absolute; top: 100%; left: 0; width: 100%; background: #ffffff; border: 1px solid var(--card-border); border-radius: 6px; box-shadow: var(--shadow-hover); z-index: 10; padding: 0.5rem; margin-top: 0.25rem; max-height: 200px; overflow-y: auto;">
+                  <p style="font-size: 0.7rem; font-weight: 700; margin: 0 0 0.35rem 0; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Select Board:</p>
+                  <div class="board-dropdown-item" *ngFor="let board of myBoards" (click)="saveToBoard(board, selectedItem)" style="padding: 0.45rem 0.5rem; font-size: 0.8rem; border-radius: 4px; cursor: pointer; color: var(--text-primary); transition: var(--transition-smooth); display: flex; justify-content: space-between; align-items: center;">
+                    {{ board.title }}
+                  </div>
+                  <div *ngIf="myBoards.length === 0" style="font-size:0.75rem; color:var(--text-secondary); padding:0.25rem;">
+                    No boards yet. Create one on the homepage first!
+                  </div>
+                </div>
+              </div>
 
               <div class="spec-section">
                 <h3 class="section-title">Project Specifications</h3>
@@ -1117,12 +1144,21 @@ export class CompanyPortfolioComponent implements OnInit {
   // Track appreciated item IDs in current session
   private appreciatedItems = new Set<number>();
 
+  // Marketplace Integrations
+  myBoards: IdeaBoard[] = [];
+  showBoardDropdown = false;
+  currentUser: any;
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private companyService: CompanyService,
-    private authService: AuthService
-  ) {}
+    private authService: AuthService,
+    private marketplaceService: MarketplaceService,
+    private sanitizer: DomSanitizer
+  ) {
+    this.currentUser = this.authService.currentUser;
+  }
 
   ngOnInit() {
     this.route.params.subscribe(params => {
@@ -1130,6 +1166,15 @@ export class CompanyPortfolioComponent implements OnInit {
       this.newItem.companyId = this.companyId;
       this.loadCompanyDetails();
       this.loadPortfolio();
+      
+      // Load idea boards for reviewer
+      if (this.currentUser() && this.currentUser().role === 'REVIEWER') {
+        this.marketplaceService.getIdeaBoards().subscribe({
+          next: (boards) => {
+            this.myBoards = boards;
+          }
+        });
+      }
     });
   }
 
@@ -1347,5 +1392,31 @@ export class CompanyPortfolioComponent implements OnInit {
     if (!str) return '';
     if (str.length <= num) return str;
     return str.slice(0, num) + '...';
+  }
+
+  toggleBoardDropdown() {
+    this.showBoardDropdown = !this.showBoardDropdown;
+  }
+
+  saveToBoard(board: IdeaBoard, item: PortfolioItem) {
+    if (board.id === undefined || item.id === undefined) return;
+    this.marketplaceService.addBoardItem(board.id, item.id).subscribe({
+      next: () => {
+        this.showToast(`Saved to "${board.title}" board successfully!`, 'success');
+        this.showBoardDropdown = false;
+      },
+      error: (err: any) => {
+        if (err.status === 400) {
+          this.showToast('This item is already saved in this board.', 'error');
+        } else {
+          this.showToast('Failed to save design to board.', 'error');
+        }
+        this.showBoardDropdown = false;
+      }
+    });
+  }
+
+  getSafe3dUrl(url: string | undefined): SafeResourceUrl {
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url || '');
   }
 }

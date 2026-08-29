@@ -58,6 +58,10 @@ export interface PortfolioItem {
   area?: string;
   year?: string;
   tags?: string;
+  societyName?: string;
+  layoutType?: string;
+  walkthrough3d?: string;
+  walkthrough_3d?: string;
 }
 
 @Injectable({

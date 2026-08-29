@@ -390,6 +390,144 @@ async function initDb() {
     console.warn('Database schema migration warning (portfolio_items columns):', migErr.message);
   }
 
+  // 6. Custom Marketplace migrations (Floor Plan, Estimator, Idea Boards & RFQs)
+  try {
+    // Columns for portfolio_items (Floor Plan Matcher)
+    const pfCols = [
+      { name: 'society_name', typePg: 'VARCHAR(255)', typeMysql: 'VARCHAR(255)' },
+      { name: 'layout_type', typePg: 'VARCHAR(100)', typeMysql: 'VARCHAR(100)' },
+      { name: 'walkthrough_3d', typePg: 'TEXT', typeMysql: 'TEXT' }
+    ];
+    for (const col of pfCols) {
+      if (dbPool.isPg) {
+        await dbPool.query(`ALTER TABLE portfolio_items ADD COLUMN IF NOT EXISTS ${col.name} ${col.typePg}`);
+      } else {
+        const [columns] = await dbPool.query(`
+          SELECT column_name FROM information_schema.columns 
+          WHERE table_schema = DATABASE() AND table_name = 'portfolio_items' AND column_name = ?
+        `, [col.name]);
+        if (columns.length === 0) {
+          await dbPool.query(`ALTER TABLE portfolio_items ADD COLUMN ${col.name} ${col.typeMysql}`);
+        }
+      }
+    }
+
+    // Columns for companies (BoQ Estimator rates)
+    const compEstCols = [
+      { name: 'price_kitchen_laminate', typePg: 'INT DEFAULT 120000', typeMysql: 'INT DEFAULT 120000' },
+      { name: 'price_kitchen_acrylic', typePg: 'INT DEFAULT 180000', typeMysql: 'INT DEFAULT 180000' },
+      { name: 'price_wardrobe_laminate', typePg: 'INT DEFAULT 50000', typeMysql: 'INT DEFAULT 50000' },
+      { name: 'price_wardrobe_sliding', typePg: 'INT DEFAULT 75000', typeMysql: 'INT DEFAULT 75000' },
+      { name: 'price_living_tv', typePg: 'INT DEFAULT 30000', typeMysql: 'INT DEFAULT 30000' }
+    ];
+    for (const col of compEstCols) {
+      if (dbPool.isPg) {
+        await dbPool.query(`ALTER TABLE companies ADD COLUMN IF NOT EXISTS ${col.name} ${col.typePg}`);
+      } else {
+        const [columns] = await dbPool.query(`
+          SELECT column_name FROM information_schema.columns 
+          WHERE table_schema = DATABASE() AND table_name = 'companies' AND column_name = ?
+        `, [col.name]);
+        if (columns.length === 0) {
+          await dbPool.query(`ALTER TABLE companies ADD COLUMN ${col.name} ${col.typeMysql}`);
+        }
+      }
+    }
+
+    // Backfill any NULL company pricing to baseline defaults
+    await dbPool.query(`
+      UPDATE companies 
+      SET price_kitchen_laminate = COALESCE(price_kitchen_laminate, 120000),
+          price_kitchen_acrylic = COALESCE(price_kitchen_acrylic, 180000),
+          price_wardrobe_laminate = COALESCE(price_wardrobe_laminate, 50000),
+          price_wardrobe_sliding = COALESCE(price_wardrobe_sliding, 75000),
+          price_living_tv = COALESCE(price_living_tv, 30000)
+    `);
+
+    // Backfill society name and layouts for existing portfolio items
+    await dbPool.query(`
+      UPDATE portfolio_items 
+      SET society_name = COALESCE(society_name, 'Amanora Park Town'),
+          layout_type = COALESCE(layout_type, '2 BHK - Type A'),
+          walkthrough_3d = COALESCE(walkthrough_3d, 'https://my.matterport.com/show/?m=JGPnGqyZ6zo')
+      WHERE society_name IS NULL
+    `);
+
+    // Tables for Idea Boards & RFQs
+    if (dbPool.isPg) {
+      await dbPool.query(`
+        CREATE TABLE IF NOT EXISTS idea_boards (
+          id SERIAL PRIMARY KEY,
+          reviewer_id INT NOT NULL,
+          title VARCHAR(255) NOT NULL,
+          created_at BIGINT NOT NULL,
+          FOREIGN KEY (reviewer_id) REFERENCES reviewers(id) ON DELETE CASCADE
+        )
+      `);
+      await dbPool.query(`
+        CREATE TABLE IF NOT EXISTS idea_board_items (
+          id SERIAL PRIMARY KEY,
+          idea_board_id INT NOT NULL,
+          portfolio_item_id INT NOT NULL,
+          FOREIGN KEY (idea_board_id) REFERENCES idea_boards(id) ON DELETE CASCADE,
+          FOREIGN KEY (portfolio_item_id) REFERENCES portfolio_items(id) ON DELETE CASCADE
+        )
+      `);
+      await dbPool.query(`
+        CREATE TABLE IF NOT EXISTS rfqs (
+          id SERIAL PRIMARY KEY,
+          reviewer_id INT NOT NULL,
+          company_id INT NOT NULL,
+          idea_board_id INT,
+          message TEXT,
+          status VARCHAR(50) DEFAULT 'PENDING',
+          reply TEXT,
+          created_at BIGINT NOT NULL,
+          FOREIGN KEY (reviewer_id) REFERENCES reviewers(id) ON DELETE CASCADE,
+          FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+          FOREIGN KEY (idea_board_id) REFERENCES idea_boards(id) ON DELETE SET NULL
+        )
+      `);
+    } else {
+      await dbPool.query(`
+        CREATE TABLE IF NOT EXISTS idea_boards (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          reviewer_id INT NOT NULL,
+          title VARCHAR(255) NOT NULL,
+          created_at BIGINT NOT NULL,
+          FOREIGN KEY (reviewer_id) REFERENCES reviewers(id) ON DELETE CASCADE
+        )
+      `);
+      await dbPool.query(`
+        CREATE TABLE IF NOT EXISTS idea_board_items (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          idea_board_id INT NOT NULL,
+          portfolio_item_id INT NOT NULL,
+          FOREIGN KEY (idea_board_id) REFERENCES idea_boards(id) ON DELETE CASCADE,
+          FOREIGN KEY (portfolio_item_id) REFERENCES portfolio_items(id) ON DELETE CASCADE
+        )
+      `);
+      await dbPool.query(`
+        CREATE TABLE IF NOT EXISTS rfqs (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          reviewer_id INT NOT NULL,
+          company_id INT NOT NULL,
+          idea_board_id INT,
+          message TEXT,
+          status VARCHAR(50) DEFAULT 'PENDING',
+          reply TEXT,
+          created_at BIGINT NOT NULL,
+          FOREIGN KEY (reviewer_id) REFERENCES reviewers(id) ON DELETE CASCADE,
+          FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+          FOREIGN KEY (idea_board_id) REFERENCES idea_boards(id) ON DELETE SET NULL
+        )
+      `);
+    }
+    console.log('Successfully applied database migrations for Floor Plan, Estimator, and Idea Boards.');
+  } catch (estErr) {
+    console.warn('Database schema migration warning (marketplace features):', estErr.message);
+  }
+
   // Update existing companies to have demo social links & before/after images if empty (for demonstration)
   try {
     await dbPool.query(`
@@ -448,7 +586,7 @@ async function initDb() {
 
     const companies = [
       ['DesignCo', 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Pune', 'Baner', '9876543210', 'designco@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
-      ['HomeStyle', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Pune', 'Katraj', '8765432109', 'homestyle@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
+      ['HomeStyle', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Pune', 'Kondhwa', '8765432109', 'homestyle@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
       ['Elite Spaces', 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Mumbai', 'Bandra', '7654321098', 'elitespaces@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
       ['Luxe Living', 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=200&h=200&q=80', 'Maharashtra', 'Mumbai', 'Andheri', '6543210987', 'luxeliving@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
       ['Modern Nest', 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=200&h=200&q=80', 'Karnataka', 'Bangalore', 'Indiranagar', '5432109876', 'modernnest@example.com', hashedPass, 'https://youtube.com', 'https://instagram.com', 'https://facebook.com', 'https://wa.me/919876543210', 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=500&q=80', 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&h=500&q=80'],
