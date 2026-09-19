@@ -379,37 +379,122 @@ const respondRFQ = async (req, res) => {
 
 // POST /api/marketplace/estimate
 const calculateEstimate = async (req, res) => {
-  const { kitchen, wardrobe, wardrobeCount, livingTv } = req.body;
+  const {
+    kitchen,
+    kitchenCountertop,
+    wardrobe,
+    wardrobeCount,
+    livingTv,
+    crockeryUnit,
+    foyerCabinet,
+    poojaUnit,
+    falseCeiling,
+    painting,
+    accentWall,
+    woodenFlooring,
+    bathroomVanityCount
+  } = req.body;
+
   const wCount = parseInt(wardrobeCount || '0', 10);
+  const bCount = parseInt(bathroomVanityCount || '0', 10);
   
   const dbPool = await getPool();
   try {
-    const [companies] = await dbPool.query('SELECT id, name, logo, price_kitchen_laminate, price_kitchen_acrylic, price_wardrobe_laminate, price_wardrobe_sliding, price_living_tv FROM companies');
+    const [companies] = await dbPool.query(`
+      SELECT id, name, logo, 
+             price_kitchen_laminate, price_kitchen_acrylic, price_kitchen_pu, price_kitchen_countertop,
+             price_wardrobe_laminate, price_wardrobe_sliding, price_wardrobe_glass,
+             price_living_tv, price_crockery_unit, price_foyer_cabinet, price_pooja_unit,
+             price_ceiling_living, price_ceiling_full,
+             price_painting_royale, price_accent_wall,
+             price_wooden_flooring, price_bathroom_vanity
+      FROM companies
+    `);
     
     const estimates = companies.map(company => {
-      let cost = 0;
-      
+      // 1. Kitchen & Utility
+      let kitchenCost = 0;
       if (kitchen === 'laminate') {
-        cost += company.price_kitchen_laminate || 120000;
+        kitchenCost += company.price_kitchen_laminate || 120000;
       } else if (kitchen === 'acrylic') {
-        cost += company.price_kitchen_acrylic || 180000;
+        kitchenCost += company.price_kitchen_acrylic || 180000;
+      } else if (kitchen === 'pu') {
+        kitchenCost += company.price_kitchen_pu || 250000;
       }
-      
+      if (kitchenCountertop) {
+        kitchenCost += company.price_kitchen_countertop || 35000;
+      }
+
+      // 2. Wardrobes
+      let wardrobeCost = 0;
       if (wardrobe === 'laminate') {
-        cost += (company.price_wardrobe_laminate || 50000) * wCount;
+        wardrobeCost += (company.price_wardrobe_laminate || 50000) * wCount;
       } else if (wardrobe === 'sliding') {
-        cost += (company.price_wardrobe_sliding || 75000) * wCount;
+        wardrobeCost += (company.price_wardrobe_sliding || 75000) * wCount;
+      } else if (wardrobe === 'glass') {
+        wardrobeCost += (company.price_wardrobe_glass || 110000) * wCount;
       }
-      
+
+      // 3. Living & Dining
+      let livingDiningCost = 0;
       if (livingTv) {
-        cost += company.price_living_tv || 30000;
+        livingDiningCost += company.price_living_tv || 30000;
       }
-      
+      if (crockeryUnit) {
+        livingDiningCost += company.price_crockery_unit || 35000;
+      }
+      if (foyerCabinet) {
+        livingDiningCost += company.price_foyer_cabinet || 22000;
+      }
+      if (poojaUnit) {
+        livingDiningCost += company.price_pooja_unit || 18000;
+      }
+
+      // 4. Ceilings & Lighting
+      let ceilingCost = 0;
+      if (falseCeiling === 'living') {
+        ceilingCost += company.price_ceiling_living || 40000;
+      } else if (falseCeiling === 'full') {
+        ceilingCost += company.price_ceiling_full || 85000;
+      }
+
+      // 5. Walls & Painting
+      let wallCost = 0;
+      if (painting === 'royale') {
+        wallCost += company.price_painting_royale || 48000;
+      }
+      if (accentWall) {
+        wallCost += company.price_accent_wall || 16000;
+      }
+
+      // 6. Flooring
+      let flooringCost = 0;
+      if (woodenFlooring) {
+        flooringCost += company.price_wooden_flooring || 32000;
+      }
+
+      // 7. Bathrooms
+      let bathroomCost = 0;
+      if (bCount > 0) {
+        bathroomCost += (company.price_bathroom_vanity || 14000) * bCount;
+      }
+
+      const totalCost = kitchenCost + wardrobeCost + livingDiningCost + ceilingCost + wallCost + flooringCost + bathroomCost;
+
       return {
         companyId: company.id,
         name: company.name,
         logo: company.logo,
-        estimatedCost: cost
+        estimatedCost: totalCost,
+        breakdown: {
+          kitchen: kitchenCost,
+          wardrobes: wardrobeCost,
+          livingDining: livingDiningCost,
+          ceilings: ceilingCost,
+          walls: wallCost,
+          flooring: flooringCost,
+          bathrooms: bathroomCost
+        }
       };
     });
     

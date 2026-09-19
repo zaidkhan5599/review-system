@@ -300,33 +300,38 @@ const addReview = async (req, res) => {
     
     const [existingReviews] = await dbPool.query('SELECT * FROM reviews WHERE company_id = ?', [companyId]);
     
-    // Trust check: duplicate by reviewer email
-    if (req.user.email) {
-      const emailExists = existingReviews.some(r => r.email && r.email.toLowerCase().trim() === req.user.email.toLowerCase().trim());
-      if (emailExists) {
-        return res.status(400).json({ error: 'You have already reviewed this company with this email address. To ensure genuine ratings, duplicate reviews are not allowed.' });
+    // Frequency rule: one review per company per email within a 30-day (1 month) window
+    const userReviews = existingReviews.filter(r => {
+      const emailMatch = req.user.email && r.email && r.email.toLowerCase().trim() === req.user.email.toLowerCase().trim();
+      const idMatch = req.user.id && r.reviewer_id === req.user.id;
+      return emailMatch || idMatch;
+    });
+
+    if (userReviews.length > 0) {
+      const latestTimestamp = Math.max(...userReviews.map(r => {
+        const t = typeof r.timestamp === 'string' ? parseInt(r.timestamp, 10) : Number(r.timestamp);
+        return isNaN(t) ? 0 : t;
+      }));
+      const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+      const elapsed = Date.now() - latestTimestamp;
+
+      if (elapsed < ONE_MONTH_MS) {
+        const remainingMs = ONE_MONTH_MS - elapsed;
+        const remainingDays = Math.ceil(remainingMs / (24 * 60 * 60 * 1000));
+        const eligibleDate = new Date(latestTimestamp + ONE_MONTH_MS).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric'
+        });
+        return res.status(400).json({
+          error: `You have already reviewed this company recently. To ensure genuine ratings, duplicate reviews within 30 days are not allowed. You can post another review in ${remainingDays} day(s) on ${eligibleDate}.`
+        });
       }
     }
     
-    // Trust check: duplicate by reviewer id
-    const idExists = existingReviews.some(r => r.reviewer_id === req.user.id);
-    if (idExists) {
-      return res.status(400).json({ error: 'You have already reviewed this company. To ensure genuine ratings, duplicate reviews are not allowed.' });
-    }
-    
-    // Trust check: duplicate by reviewer name
-    const nameExists = existingReviews.some(r => r.reviewer_name.toLowerCase().trim() === req.user.name.toLowerCase().trim());
-    if (nameExists) {
-      return res.status(400).json({ error: 'You have already reviewed this company. To ensure genuine ratings, duplicate reviews are not allowed.' });
-    }
-    
-    // Determine Verification status
-    let verified = false;
-    let status = 'UNVERIFIED';
-    if ((invoiceNumber && invoiceNumber.trim() !== '') || (uploadedInvoiceName && uploadedInvoiceName.trim() !== '')) {
-      verified = true;
-      status = 'VERIFIED';
-    }
+    // Verified customer verification via invoice is removed: all genuine customer reviews are verified by default
+    let verified = true;
+    let status = 'VERIFIED';
     
     // Jaccard similarity check
     if (comment && comment.trim() !== '') {

@@ -528,11 +528,19 @@ interface Toast {
               <!-- Active Form for Reviewer role -->
               <div *ngSwitchCase="'REVIEWER'">
                 
-                <!-- Checked duplicate review alert -->
+                <!-- Monthly Review Cooldown Active -->
                 <div *ngIf="hasAlreadyReviewed()" class="empty-state" style="padding: 2rem 1.5rem; background: #ffffff; border-radius: 12px; border: 1px solid var(--card-border); max-width: 100%;">
-                  <i class="fa-solid fa-circle-check" style="font-size: 2rem; color: var(--success-color);"></i>
-                  <h4 style="margin-top: 0.5rem; color: var(--text-primary);">Feedback Recorded</h4>
-                  <p style="font-size: 0.8rem; line-height: 1.4;">You have already submitted a review for this service provider. Duplicate reviews are not allowed to maintain authenticity.</p>
+                  <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(197, 168, 128, 0.15); border: 1px solid rgba(197, 168, 128, 0.35); display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto; color: #926017; font-size: 1.35rem;">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                  </div>
+                  <h4 style="margin: 0; color: var(--text-primary); font-size: 1.15rem;">Review Cooldown Active</h4>
+                  <p style="font-size: 0.83rem; line-height: 1.5; color: var(--text-secondary); max-width: 420px; margin: 0.5rem auto 0 auto;">
+                    You have already submitted a review for this company within the last 30 days. Each registered email is permitted 1 review per company per month to ensure fair, authentic feedback.
+                  </p>
+                  <div style="margin-top: 1rem; padding: 0.5rem 1rem; border-radius: 20px; background: rgba(197, 168, 128, 0.12); border: 1px solid rgba(197, 168, 128, 0.3); font-size: 0.78rem; color: #855310; display: inline-flex; align-items: center; gap: 0.5rem;">
+                    <i class="fa-regular fa-calendar-check"></i>
+                    <span>Next review available on <strong>{{ getNextReviewEligibleDate() }}</strong> (in {{ getCooldownDaysRemaining() }} day{{ getCooldownDaysRemaining() === 1 ? '' : 's' }})</span>
+                  </div>
                 </div>
 
                 <form *ngIf="!hasAlreadyReviewed()" (submit)="submitNewReview($event)" style="display: flex; flex-direction: column; gap: 1.25rem;">
@@ -573,50 +581,10 @@ interface Toast {
                     </div>
                   </div>
 
-                  <!-- Invoice Verification (Trust Mechanism) -->
-                  <div style="background: #ffffff; padding: 1.25rem; border-radius: 8px; border: 1px dashed var(--card-border); display: flex; flex-direction: column; gap: 0.75rem;">
-                    <div>
-                      <h4 style="font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 0.35rem; color: var(--text-primary);">
-                        <i class="fa-solid fa-shield-halved"></i> Verified Customer Verification
-                      </h4>
-                      <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.15rem; line-height: 1.35;">
-                        Providing proof of transaction ensures your review holds maximum weight and automatically earns the <strong>VERIFIED</strong> trust badge.
-                      </p>
-                    </div>
-
-                    <div class="form-row">
-                      <div class="form-group">
-                        <label for="invoice-num">Invoice / Work Order Reference</label>
-                        <input type="text" 
-                               id="invoice-num" 
-                               [(ngModel)]="newReview.invoiceNumber" 
-                               name="invoiceNumber"
-                               placeholder="e.g. INV/2026/1029">
-                      </div>
-
-                      <div class="form-group">
-                        <label>Upload Invoice Document</label>
-                        <div class="file-upload-wrapper" 
-                             style="border: 1px dashed var(--card-border); padding: 0.55rem; border-radius: 6px; text-align: center; cursor: pointer; background: #ffffff; position: relative;">
-                          <i class="fa-solid fa-file-arrow-up" style="font-size: 1rem; color: var(--text-secondary);"></i>
-                          <span style="font-size: 0.8rem; color: var(--text-secondary); margin-left: 0.25rem;">Select invoice copy</span>
-                          <input type="file" 
-                                 accept=".pdf,.png,.jpg,.jpeg" 
-                                 (change)="onInvoiceSelected($event)" 
-                                 style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Uploaded file display -->
-                    <div *ngIf="selectedInvoiceFile" 
-                         style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--success-color); background: rgba(95,122,104,0.05); padding: 0.4rem; border-radius: 4px; width: fit-content; border: 1px solid rgba(95,122,104,0.15);">
-                      <i class="fa-solid fa-circle-check"></i>
-                      <span>Attached: {{ selectedInvoiceFile }}</span>
-                      <button type="button" class="close-btn" style="width: 14px; height: 14px; font-size: 0.6rem; background: rgba(0,0,0,0.08);" (click)="removeInvoice()">
-                        <i class="fa-solid fa-xmark"></i>
-                      </button>
-                    </div>
+                  <!-- Frequency & Policy Notice -->
+                  <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: var(--text-secondary); background: rgba(197, 168, 128, 0.08); border: 1px solid rgba(197, 168, 128, 0.25); padding: 0.65rem 0.85rem; border-radius: 8px;">
+                    <i class="fa-solid fa-clock-rotate-left" style="color: #926017; font-size: 0.9rem; flex-shrink: 0;"></i>
+                    <span>Review Frequency: One review per company permitted every 30 days per registered email address.</span>
                   </div>
 
                   <button type="submit" class="btn btn-primary" style="justify-content: center; padding: 0.75rem; border-radius: 9999px;">
@@ -1015,17 +983,50 @@ export class CompanyDetailsComponent implements OnInit {
     this.newReview.uploadedInvoiceName = '';
   }
 
-  hasAlreadyReviewed(): boolean {
-    if (!this.company || !this.company.reviews || !this.currentUser()) return false;
+  getRecentReviewDate(): Date | null {
+    if (!this.company?.reviews || !this.currentUser()) return null;
     const email = this.currentUser()?.email?.toLowerCase().trim();
-    const name = this.currentUser()?.name?.toLowerCase().trim();
     const id = this.currentUser()?.id;
 
-    return this.company.reviews.some(r => 
+    const userReviews = this.company.reviews.filter(r => 
       (r.email && r.email.toLowerCase().trim() === email) ||
-      (r.reviewerName && r.reviewerName.toLowerCase().trim() === name) ||
       (r.reviewerId === id)
     );
+    if (userReviews.length === 0) return null;
+
+    const latestTimestamp = Math.max(...userReviews.map(r => {
+      const t = typeof r.timestamp === 'string' ? parseInt(r.timestamp, 10) : Number(r.timestamp);
+      return isNaN(t) ? 0 : t;
+    }));
+    if (!latestTimestamp) return null;
+    return new Date(latestTimestamp);
+  }
+
+  isReviewCooldownActive(): boolean {
+    const lastDate = this.getRecentReviewDate();
+    if (!lastDate) return false;
+    const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+    return (Date.now() - lastDate.getTime()) < ONE_MONTH_MS;
+  }
+
+  getNextReviewEligibleDate(): string {
+    const lastDate = this.getRecentReviewDate();
+    if (!lastDate) return '';
+    const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+    const nextDate = new Date(lastDate.getTime() + ONE_MONTH_MS);
+    return nextDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  getCooldownDaysRemaining(): number {
+    const lastDate = this.getRecentReviewDate();
+    if (!lastDate) return 0;
+    const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+    const remainingMs = ONE_MONTH_MS - (Date.now() - lastDate.getTime());
+    return Math.max(1, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)));
+  }
+
+  hasAlreadyReviewed(): boolean {
+    return this.isReviewCooldownActive();
   }
 
   submitNewReview(event: Event) {
@@ -1033,15 +1034,13 @@ export class CompanyDetailsComponent implements OnInit {
     if (!this.company) return;
 
     if (this.hasAlreadyReviewed()) {
-      this.showToast('You have already submitted a review for this company.', 'error');
+      this.showToast(`You have already reviewed this company recently. You can post another review on ${this.getNextReviewEligibleDate()}.`, 'error');
       return;
     }
 
     this.pendingReviewPayload = {
       rating: this.newReview.rating,
-      comment: this.newReview.comment,
-      invoiceNumber: this.newReview.invoiceNumber,
-      uploadedInvoiceName: this.selectedInvoiceFile
+      comment: this.newReview.comment
     };
 
     // Simulated 4-digit code

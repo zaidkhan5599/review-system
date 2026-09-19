@@ -127,15 +127,13 @@ describe('Flow 2: Customer & Reviewer Journey E2E Suite', () => {
     assert.strictEqual(res.status, 400);
   });
 
-  test('2.5 Reviewer submits verified review with invoice details', async () => {
+  test('2.5 Reviewer submits customer review without requiring invoice', async () => {
     const res = await request(`/api/companies/${targetCompanyId}/reviews`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${reviewer1Token}` },
       body: {
         rating: 5,
-        comment: 'Outstanding modular kitchen woodwork and on-time handover.',
-        invoiceNumber: 'INV-2026-001',
-        uploadedInvoiceName: 'invoice_receipt.pdf'
+        comment: 'Outstanding modular kitchen woodwork and on-time handover.'
       }
     });
 
@@ -143,7 +141,6 @@ describe('Flow 2: Customer & Reviewer Journey E2E Suite', () => {
     assert.strictEqual(res.body.rating, 5);
     assert.strictEqual(res.body.verified, true);
     assert.strictEqual(res.body.status, 'VERIFIED');
-    assert.strictEqual(res.body.invoiceNumber, 'INV-2026-001');
     assert.strictEqual(res.body.reviewerId, reviewer1Id);
     createdReviewIds.push(res.body.id);
 
@@ -152,18 +149,43 @@ describe('Flow 2: Customer & Reviewer Journey E2E Suite', () => {
     assert.ok(compRes.body.reviewCount >= 1);
   });
 
-  test('2.6 Duplicate review submission by same reviewer is prevented', async () => {
+  test('2.6 Duplicate review submission within 30 days is prevented', async () => {
     const res = await request(`/api/companies/${targetCompanyId}/reviews`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${reviewer1Token}` },
       body: {
         rating: 4,
-        comment: 'Trying to review again'
+        comment: 'Trying to review again too soon'
       }
     });
 
     assert.strictEqual(res.status, 400);
     assert.match(res.body.error, /already reviewed this company/i);
+  });
+
+  test('2.6b Reviewer can submit another review after 1 month (30 days) cooldown', async () => {
+    // Fast-forward previous review timestamp to 31 days ago
+    const thirtyOneDaysAgo = Date.now() - (31 * 24 * 60 * 60 * 1000);
+    await dbPool.query('UPDATE reviews SET timestamp = ? WHERE reviewer_id = ? AND company_id = ?', [
+      thirtyOneDaysAgo,
+      reviewer1Id,
+      targetCompanyId
+    ]);
+
+    // Reviewer 1 should now be able to submit a follow-up review for the same company
+    const res = await request(`/api/companies/${targetCompanyId}/reviews`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${reviewer1Token}` },
+      body: {
+        rating: 5,
+        comment: 'One month follow-up: After-sales support and post-handover warranty service has been excellent!'
+      }
+    });
+
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.verified, true);
+    assert.strictEqual(res.body.status, 'VERIFIED');
+    createdReviewIds.push(res.body.id);
   });
 
   test('2.7 Spam keyword detection auto-flags review', async () => {

@@ -125,9 +125,56 @@ describe('Flow 5: Discovery & Marketplace E2E Suite (Floor Plans, Estimator, Ide
     const target = res.body.find(e => e.companyId === companyId);
     assert.ok(target);
     assert.strictEqual(target.estimatedCost, 360000);
+    assert.ok(target.breakdown, 'Target estimate must include itemized breakdown');
+    assert.strictEqual(target.breakdown.kitchen, 180000);
+    assert.strictEqual(target.breakdown.wardrobes, 150000);
+    assert.strictEqual(target.breakdown.livingDining, 30000);
   });
 
-  test('5.3 Idea Boards lifecycle: create board, add item, prevent duplicate, and list items', async () => {
+  test('5.3 POST /api/marketplace/estimate calculates comprehensive multi-room scope with itemized breakdown', async () => {
+    const res = await request('/api/marketplace/estimate', {
+      method: 'POST',
+      body: {
+        kitchen: 'pu',
+        kitchenCountertop: true,
+        wardrobe: 'glass',
+        wardrobeCount: 2,
+        livingTv: true,
+        crockeryUnit: true,
+        foyerCabinet: true,
+        poojaUnit: true,
+        falseCeiling: 'full',
+        painting: 'royale',
+        accentWall: true,
+        woodenFlooring: true,
+        bathroomVanityCount: 2
+      }
+    });
+
+    assert.strictEqual(res.status, 200);
+    assert.ok(Array.isArray(res.body));
+    const target = res.body.find(e => e.companyId === companyId);
+    assert.ok(target);
+    // Calculation:
+    // Kitchen: PU (250,000) + Countertop (35,000) = 285,000
+    // Wardrobes: 2 * Glass (110,000) = 220,000
+    // Living/Dining: TV (30,000) + Crockery (35,000) + Foyer (22,000) + Pooja (18,000) = 105,000
+    // Ceilings: Full Home (85,000)
+    // Walls: Royale (48,000) + Accent Wall (16,000) = 64,000
+    // Flooring: Wooden (32,000)
+    // Bathrooms: 2 * Vanity (14,000) = 28,000
+    // Total = 285,000 + 220,000 + 105,000 + 85,000 + 64,000 + 32,000 + 28,000 = 819,000
+    assert.strictEqual(target.breakdown.kitchen, 285000);
+    assert.strictEqual(target.breakdown.wardrobes, 220000);
+    assert.strictEqual(target.breakdown.livingDining, 105000);
+    assert.strictEqual(target.breakdown.ceilings, 85000);
+    assert.strictEqual(target.breakdown.walls, 64000);
+    assert.strictEqual(target.breakdown.flooring, 32000);
+    assert.strictEqual(target.breakdown.bathrooms, 28000);
+    assert.strictEqual(target.estimatedCost, 819000);
+  });
+
+  test('5.4 Idea Boards lifecycle: create board, add item, prevent duplicate, and list items', async () => {
     // 1. Create board
     const createRes = await request('/api/marketplace/boards', {
       method: 'POST',
@@ -173,7 +220,7 @@ describe('Flow 5: Discovery & Marketplace E2E Suite (Floor Plans, Estimator, Ide
     assert.strictEqual(getItemsRes.body[0].id, samplePortfolioItemId);
   });
 
-  test('5.4 RFQ / Consultation Flow: Reviewer creates RFQ, Company responds, Admin inspects', async () => {
+  test('5.5 RFQ / Consultation Flow: Reviewer creates RFQ, Company responds, Admin inspects', async () => {
     // 1. Reviewer sends RFQ with idea board attached
     const sendRfqRes = await request('/api/marketplace/rfqs', {
       method: 'POST',
@@ -229,7 +276,7 @@ describe('Flow 5: Discovery & Marketplace E2E Suite (Floor Plans, Estimator, Ide
     assert.strictEqual(adminTarget.companyName, `Studio Marketplace ${uniqueId}`);
   });
 
-  test('5.5 Board item removal and idea board deletion', async () => {
+  test('5.6 Board item removal and idea board deletion', async () => {
     // 1. Remove item from board
     const removeItemRes = await request(`/api/marketplace/boards/${createdBoardId}/items/${createdBoardItemId}`, {
       method: 'DELETE',

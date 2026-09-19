@@ -8,7 +8,8 @@ import { AuthModalComponent } from './auth-modal.component';
 import { CompanyEditModalComponent } from './company-edit-modal.component';
 import { AdminReviewersModalComponent } from './admin-reviewers-modal.component';
 import { UserProfileModalComponent } from './user-profile-modal.component';
-import { MarketplaceService, IdeaBoard, BoardItem, RFQ, EstimateResult } from '../services/marketplace.service';
+import { PrivacyTermsModalComponent } from './privacy-terms-modal.component';
+import { MarketplaceService, IdeaBoard, BoardItem, RFQ, EstimateResult, EstimateOptions, EstimateBreakdown } from '../services/marketplace.service';
 
 interface StateNode {
   name: string;
@@ -42,7 +43,8 @@ interface Toast {
     AuthModalComponent,
     CompanyEditModalComponent,
     AdminReviewersModalComponent,
-    UserProfileModalComponent
+    UserProfileModalComponent,
+    PrivacyTermsModalComponent
   ],
   template: `
     <div class="app-container">
@@ -350,55 +352,221 @@ interface Toast {
 
           <div class="estimator-container">
             <div class="estimator-form-card">
-              <h3>Select Scope of Work</h3>
-              <div class="estimator-row">
-                <div class="estimator-group">
-                  <label>Modular Kitchen Finish</label>
-                  <select class="estimator-input" [(ngModel)]="estimatorOptions.kitchen">
-                    <option value="">Not Required</option>
-                    <option value="laminate">Laminate Finish (Standard)</option>
-                    <option value="acrylic">Acrylic Finish (Premium)</option>
-                  </select>
-                </div>
-                <div class="estimator-group">
-                  <label>Wardrobes</label>
-                  <select class="estimator-input" [(ngModel)]="estimatorOptions.wardrobe">
-                    <option value="">Not Required</option>
-                    <option value="laminate">Laminate Hinged Wardrobe</option>
-                    <option value="sliding">Premium Sliding Wardrobe</option>
-                  </select>
-                </div>
-                <div class="estimator-group" *ngIf="estimatorOptions.wardrobe">
-                  <label>Quantity of Wardrobes</label>
-                  <input type="number" class="estimator-input" [(ngModel)]="estimatorOptions.wardrobeCount" min="1" max="10">
-                </div>
-              </div>
-              
-              <div class="estimator-row" style="margin-top:1rem;">
-                <div class="estimator-group-checkbox">
-                  <input type="checkbox" id="tvunit" [(ngModel)]="estimatorOptions.livingTv">
-                  <label for="tvunit">Living Room TV Console & Paneling</label>
+              <div class="estimator-card-header">
+                <div>
+                  <h3>Select Scope of Work</h3>
+                  <p class="estimator-card-desc">Configure your room-by-room specifications to calculate accurate turnkey estimates.</p>
                 </div>
               </div>
 
-              <div class="estimator-actions" style="margin-top:1.5rem; display:flex; gap:0.5rem;">
-                <button class="btn btn-primary" (click)="runEstimator()">Calculate & Compare Estimates</button>
+              <!-- Section 1: Kitchen & Utility -->
+              <div class="estimator-section">
+                <div class="section-label">
+                  <i class="fa-solid fa-utensils"></i>
+                  <span>Modular Kitchen & Utilities</span>
+                </div>
+                <div class="estimator-row">
+                  <div class="estimator-group">
+                    <label>Kitchen Finish Type</label>
+                    <select class="estimator-input" [(ngModel)]="estimatorOptions.kitchen">
+                      <option value="">Not Required (₹0)</option>
+                      <option value="laminate">Laminate Finish (Standard)</option>
+                      <option value="acrylic">Acrylic Finish (High Gloss)</option>
+                      <option value="pu">PU Polish / Lacquered Glass (Luxury)</option>
+                    </select>
+                  </div>
+                  <div class="estimator-group-checkbox" style="align-self: flex-end; padding-bottom: 0.65rem;">
+                    <input type="checkbox" id="kitchenCounter" [(ngModel)]="estimatorOptions.kitchenCountertop">
+                    <label for="kitchenCounter">Premium Quartz Countertop</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section 2: Wardrobes & Storage -->
+              <div class="estimator-section">
+                <div class="section-label">
+                  <i class="fa-solid fa-door-closed"></i>
+                  <span>Bedrooms & Wardrobes</span>
+                </div>
+                <div class="estimator-row">
+                  <div class="estimator-group">
+                    <label>Wardrobe Type</label>
+                    <select class="estimator-input" [(ngModel)]="estimatorOptions.wardrobe">
+                      <option value="">Not Required (₹0)</option>
+                      <option value="laminate">Laminate Hinged Wardrobe</option>
+                      <option value="sliding">Premium Sliding Acrylic Wardrobe</option>
+                      <option value="glass">Floor-to-Ceiling Tinted Profile Glass</option>
+                    </select>
+                  </div>
+                  <div class="estimator-group" *ngIf="estimatorOptions.wardrobe">
+                    <label>Quantity of Wardrobes</label>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                      <input type="number" class="estimator-input" [(ngModel)]="estimatorOptions.wardrobeCount" min="1" max="6" style="max-width: 100px;">
+                      <span style="font-size: 0.8rem; color: var(--text-secondary);">Bedrooms</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section 3: Living, Dining & Foyer -->
+              <div class="estimator-section">
+                <div class="section-label">
+                  <i class="fa-solid fa-couch"></i>
+                  <span>Living, Dining & Foyer Woodwork</span>
+                </div>
+                <div class="estimator-grid-toggles">
+                  <div class="estimator-group-checkbox">
+                    <input type="checkbox" id="tvunit" [(ngModel)]="estimatorOptions.livingTv">
+                    <label for="tvunit">Living Room TV Console & Paneling</label>
+                  </div>
+                  <div class="estimator-group-checkbox">
+                    <input type="checkbox" id="crockery" [(ngModel)]="estimatorOptions.crockeryUnit">
+                    <label for="crockery">Dining Crockery & Bar Display Unit</label>
+                  </div>
+                  <div class="estimator-group-checkbox">
+                    <input type="checkbox" id="foyer" [(ngModel)]="estimatorOptions.foyerCabinet">
+                    <label for="foyer">Foyer Shoe Cabinet & CNC Partition</label>
+                  </div>
+                  <div class="estimator-group-checkbox">
+                    <input type="checkbox" id="pooja" [(ngModel)]="estimatorOptions.poojaUnit">
+                    <label for="pooja">Pooja Unit / Mandir with Backlit Jali</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section 4: Ceilings & Lighting -->
+              <div class="estimator-section">
+                <div class="section-label">
+                  <i class="fa-solid fa-lightbulb"></i>
+                  <span>False Ceilings & Lighting</span>
+                </div>
+                <div class="estimator-row">
+                  <div class="estimator-group">
+                    <label>False Ceiling Scope</label>
+                    <select class="estimator-input" [(ngModel)]="estimatorOptions.falseCeiling">
+                      <option value="">Not Required (₹0)</option>
+                      <option value="living">Living & Dining with LED Cove Lights</option>
+                      <option value="full">Full Home False Ceiling (All Rooms)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section 5: Wall Finishes & Painting -->
+              <div class="estimator-section">
+                <div class="section-label">
+                  <i class="fa-solid fa-paint-roller"></i>
+                  <span>Wall Finishes & Painting</span>
+                </div>
+                <div class="estimator-row">
+                  <div class="estimator-group">
+                    <label>Wall Painting</label>
+                    <select class="estimator-input" [(ngModel)]="estimatorOptions.painting">
+                      <option value="">Not Required (₹0)</option>
+                      <option value="royale">Asian Paints Royale Luxury Emulsion</option>
+                    </select>
+                  </div>
+                  <div class="estimator-group-checkbox" style="align-self: flex-end; padding-bottom: 0.65rem;">
+                    <input type="checkbox" id="accentWall" [(ngModel)]="estimatorOptions.accentWall">
+                    <label for="accentWall">Designer Accent Wall (Louvers / Wallpaper)</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section 6: Flooring & Bathrooms -->
+              <div class="estimator-section">
+                <div class="section-label">
+                  <i class="fa-solid fa-shower"></i>
+                  <span>Flooring & Bathrooms</span>
+                </div>
+                <div class="estimator-row">
+                  <div class="estimator-group-checkbox" style="align-self: center;">
+                    <input type="checkbox" id="woodenFloor" [(ngModel)]="estimatorOptions.woodenFlooring">
+                    <label for="woodenFloor">Master Bedroom Wooden / SPC Flooring</label>
+                  </div>
+                  <div class="estimator-group">
+                    <label>Bathroom Vanities & LED Mirrors</label>
+                    <select class="estimator-input" [(ngModel)]="estimatorOptions.bathroomVanityCount">
+                      <option [value]="0">Not Required (₹0)</option>
+                      <option [value]="1">1 Bathroom</option>
+                      <option [value]="2">2 Bathrooms</option>
+                      <option [value]="3">3 Bathrooms</option>
+                      <option [value]="4">4 Bathrooms</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="estimator-actions" style="margin-top: 1.5rem; display: flex; gap: 0.75rem;">
+                <button class="btn btn-primary" (click)="runEstimator()">
+                  <i class="fa-solid fa-calculator"></i> Calculate & Compare Estimates
+                </button>
                 <button class="btn btn-secondary" (click)="resetEstimator()">Clear</button>
               </div>
             </div>
 
             <!-- Estimator results -->
             <div class="estimator-results-card" *ngIf="estimatorResults.length > 0">
-              <h3>Ranked Studio Estimates</h3>
+              <div class="results-header-box">
+                <h3>Ranked Studio Estimates</h3>
+                <span class="results-count-badge">{{estimatorResults.length}} Studios Quoting</span>
+              </div>
+              <p class="results-subtitle">Ranked by lowest turnkey cost. Expand breakdown to view item-by-item pricing.</p>
+
               <div class="estimates-list">
-                <div class="estimate-item-row" *ngFor="let res of estimatorResults; let idx = index">
-                  <div class="estimate-rank">#{{idx + 1}}</div>
-                  <img *ngIf="res.logo" [src]="res.logo" class="estimate-logo">
-                  <div class="estimate-details">
-                    <span class="estimate-studio-name">{{res.name}}</span>
-                    <span class="estimate-price">Estimated: <strong>₹{{res.estimatedCost.toLocaleString('en-IN')}}</strong></span>
+                <div class="estimate-item-container" *ngFor="let res of estimatorResults; let idx = index">
+                  <div class="estimate-item-row">
+                    <div class="estimate-rank" [class.rank-gold]="idx === 0">#{{idx + 1}}</div>
+                    <img *ngIf="res.logo" [src]="res.logo" class="estimate-logo">
+                    <div class="estimate-details">
+                      <span class="estimate-studio-name">{{res.name}}</span>
+                      <span class="estimate-price">Total Est: <strong>₹{{res.estimatedCost.toLocaleString('en-IN')}}</strong></span>
+                    </div>
+                    <div class="estimate-actions-row">
+                      <button class="btn-breakdown-toggle" (click)="toggleBreakdown(res.companyId)" title="Toggle BoQ Breakdown">
+                        <i class="fa-solid" [class.fa-chevron-down]="!isBreakdownExpanded(res.companyId)" [class.fa-chevron-up]="isBreakdownExpanded(res.companyId)"></i>
+                        <span>{{ isBreakdownExpanded(res.companyId) ? 'Hide' : 'Breakdown' }}</span>
+                      </button>
+                      <button class="btn btn-secondary btn-sm" (click)="navigateToDetails(res.companyId)">View</button>
+                      <button class="btn btn-primary btn-sm" (click)="requestQuoteWithScope(res.companyId)" title="Request Custom Quote with this Scope">Quote</button>
+                    </div>
                   </div>
-                  <button class="btn btn-secondary btn-sm" (click)="navigateToDetails(res.companyId)">View Profile</button>
+
+                  <!-- Itemized Breakdown Accordion -->
+                  <div class="estimate-breakdown-table" *ngIf="isBreakdownExpanded(res.companyId) && res.breakdown">
+                    <div class="breakdown-row" *ngIf="res.breakdown.kitchen > 0">
+                      <span><i class="fa-solid fa-utensils"></i> Kitchen & Countertop</span>
+                      <strong>₹{{res.breakdown.kitchen.toLocaleString('en-IN')}}</strong>
+                    </div>
+                    <div class="breakdown-row" *ngIf="res.breakdown.wardrobes > 0">
+                      <span><i class="fa-solid fa-door-closed"></i> Wardrobes ({{estimatorOptions.wardrobeCount || 0}} units)</span>
+                      <strong>₹{{res.breakdown.wardrobes.toLocaleString('en-IN')}}</strong>
+                    </div>
+                    <div class="breakdown-row" *ngIf="res.breakdown.livingDining > 0">
+                      <span><i class="fa-solid fa-couch"></i> Living, Dining & Foyer</span>
+                      <strong>₹{{res.breakdown.livingDining.toLocaleString('en-IN')}}</strong>
+                    </div>
+                    <div class="breakdown-row" *ngIf="res.breakdown.ceilings > 0">
+                      <span><i class="fa-solid fa-lightbulb"></i> False Ceiling & Coves</span>
+                      <strong>₹{{res.breakdown.ceilings.toLocaleString('en-IN')}}</strong>
+                    </div>
+                    <div class="breakdown-row" *ngIf="res.breakdown.walls > 0">
+                      <span><i class="fa-solid fa-paint-roller"></i> Painting & Accent Walls</span>
+                      <strong>₹{{res.breakdown.walls.toLocaleString('en-IN')}}</strong>
+                    </div>
+                    <div class="breakdown-row" *ngIf="res.breakdown.flooring > 0">
+                      <span><i class="fa-solid fa-border-all"></i> Wooden Flooring</span>
+                      <strong>₹{{res.breakdown.flooring.toLocaleString('en-IN')}}</strong>
+                    </div>
+                    <div class="breakdown-row" *ngIf="res.breakdown.bathrooms > 0">
+                      <span><i class="fa-solid fa-shower"></i> Bathroom Vanities</span>
+                      <strong>₹{{res.breakdown.bathrooms.toLocaleString('en-IN')}}</strong>
+                    </div>
+                    <div class="breakdown-row breakdown-total">
+                      <span>Total Estimated BoQ</span>
+                      <strong>₹{{res.estimatedCost.toLocaleString('en-IN')}}</strong>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -576,6 +744,22 @@ interface Toast {
               </div>
             </div>
           </div>
+
+          <!-- LEGAL COMPLIANCE & PII DISCLOSURE FOOTER BAR -->
+          <div class="legal-footer-bar">
+            <div class="legal-footer-links">
+              <a (click)="openPrivacyModal('pii')"><i class="fa-solid fa-database"></i> PII Data Held & Purpose</a>
+              <span class="footer-dot">•</span>
+              <a (click)="openPrivacyModal('security')"><i class="fa-solid fa-shield-halved"></i> Security & DPDP Compliance</a>
+              <span class="footer-dot">•</span>
+              <a (click)="openPrivacyModal('terms')"><i class="fa-solid fa-file-contract"></i> Terms of Service & Authenticity</a>
+              <span class="footer-dot">•</span>
+              <a (click)="openPrivacyModal('rights')"><i class="fa-solid fa-user-shield"></i> Rights & Grievance Redressal</a>
+            </div>
+            <div class="legal-footer-copy">
+              <span>© 2026 Design My Interior. DPDP Act 2023 & IT Act 2000 Compliant Architecture.</span>
+            </div>
+          </div>
         </footer>
       </main>
     </div>
@@ -599,6 +783,10 @@ interface Toast {
     <app-user-profile-modal *ngIf="isProfileModalOpen"
                             (close)="closeProfileModal()"
                             (success)="onProfileUpdated($event)"></app-user-profile-modal>
+
+    <app-privacy-terms-modal *ngIf="isPrivacyModalOpen"
+                            [activeTab]="privacyModalTab"
+                            (close)="closePrivacyModal()"></app-privacy-terms-modal>
 
     <!-- TOAST NOTIFICATIONS -->
     <div id="toast-container">
@@ -631,13 +819,23 @@ export class CompaniesListComponent implements OnInit {
   layoutsList: string[] = [];
 
   // BoQ Estimator
-  estimatorOptions = {
+  estimatorOptions: EstimateOptions = {
     kitchen: '',
+    kitchenCountertop: false,
     wardrobe: '',
-    wardrobeCount: 0,
-    livingTv: false
+    wardrobeCount: 2,
+    livingTv: false,
+    crockeryUnit: false,
+    foyerCabinet: false,
+    poojaUnit: false,
+    falseCeiling: '',
+    painting: '',
+    accentWall: false,
+    woodenFlooring: false,
+    bathroomVanityCount: 0
   };
   estimatorResults: EstimateResult[] = [];
+  expandedBreakdowns: { [companyId: number]: boolean } = {};
 
   // Idea Boards
   ideaBoards: IdeaBoard[] = [];
@@ -1078,15 +1276,20 @@ export class CompaniesListComponent implements OnInit {
 
   // Estimator
   runEstimator() {
-    const { kitchen, wardrobe, wardrobeCount, livingTv } = this.estimatorOptions;
-    if (!kitchen && !wardrobe && !livingTv) {
+    const opts = this.estimatorOptions;
+    const hasAny = !!(opts.kitchen || opts.kitchenCountertop || (opts.wardrobe && (opts.wardrobeCount || 0) > 0) ||
+      opts.livingTv || opts.crockeryUnit || opts.foyerCabinet || opts.poojaUnit ||
+      opts.falseCeiling || opts.painting || opts.accentWall || opts.woodenFlooring ||
+      (opts.bathroomVanityCount || 0) > 0);
+
+    if (!hasAny) {
       this.showToast('Please select at least one item to calculate estimate.', 'error');
       return;
     }
-    this.marketplaceService.calculateEstimate(kitchen, wardrobe, wardrobeCount, livingTv).subscribe({
+    this.marketplaceService.calculateEstimate(opts).subscribe({
       next: (res) => {
         this.estimatorResults = res;
-        this.showToast('Estimates calculated successfully.');
+        this.showToast(`Estimates calculated across ${res.length} studios.`);
       },
       error: () => {
         this.showToast('Failed to calculate estimates.', 'error');
@@ -1097,11 +1300,63 @@ export class CompaniesListComponent implements OnInit {
   resetEstimator() {
     this.estimatorOptions = {
       kitchen: '',
+      kitchenCountertop: false,
       wardrobe: '',
-      wardrobeCount: 0,
-      livingTv: false
+      wardrobeCount: 2,
+      livingTv: false,
+      crockeryUnit: false,
+      foyerCabinet: false,
+      poojaUnit: false,
+      falseCeiling: '',
+      painting: '',
+      accentWall: false,
+      woodenFlooring: false,
+      bathroomVanityCount: 0
     };
     this.estimatorResults = [];
+    this.expandedBreakdowns = {};
+  }
+
+  toggleBreakdown(companyId: number) {
+    this.expandedBreakdowns[companyId] = !this.expandedBreakdowns[companyId];
+  }
+
+  isBreakdownExpanded(companyId: number): boolean {
+    return !!this.expandedBreakdowns[companyId];
+  }
+
+  requestQuoteWithScope(companyId?: number) {
+    const summaryParts: string[] = [];
+    const opts = this.estimatorOptions;
+    if (opts.kitchen) {
+      summaryParts.push(`Modular Kitchen: ${opts.kitchen.toUpperCase()} finish${opts.kitchenCountertop ? ' + Quartz Countertop' : ''}`);
+    }
+    if (opts.wardrobe && (opts.wardrobeCount || 0) > 0) {
+      summaryParts.push(`Wardrobes: ${opts.wardrobeCount}x ${opts.wardrobe.toUpperCase()}`);
+    }
+    if (opts.livingTv) summaryParts.push('Living Room TV Console & Paneling');
+    if (opts.crockeryUnit) summaryParts.push('Dining Crockery & Bar Unit');
+    if (opts.foyerCabinet) summaryParts.push('Foyer Shoe Rack with CNC Partition');
+    if (opts.poojaUnit) summaryParts.push('Pooja Unit / Mandir with Backlit Jali');
+    if (opts.falseCeiling) {
+      summaryParts.push(`False Ceiling: ${opts.falseCeiling === 'full' ? 'Full Home' : 'Living & Dining'} with LED Coves`);
+    }
+    if (opts.painting) {
+      summaryParts.push(`Wall Painting: ${opts.painting === 'royale' ? 'Royale Luxury Emulsion' : 'Standard'}`);
+    }
+    if (opts.accentWall) summaryParts.push('Designer Accent Feature Wall (Fluted Louvers / Wallpaper)');
+    if (opts.woodenFlooring) summaryParts.push('Master Bedroom Wooden / SPC Flooring');
+    if ((opts.bathroomVanityCount || 0) > 0) {
+      summaryParts.push(`Bathroom Vanities: ${opts.bathroomVanityCount} bathrooms`);
+    }
+
+    this.newRfqMessage = `Scope of Work configured from BoQ Estimator:\n• ` + summaryParts.join('\n• ') + `\n\nPlease provide your detailed consultation and customized quotation.`;
+    
+    if (companyId) {
+      this.selectedRfqCompanies = [companyId];
+    }
+    this.setActiveTab('ideaboards');
+    this.showToast('Scope copied! Select or create an Idea Board to dispatch your consultation request.');
   }
 
   // Idea Boards
@@ -1243,5 +1498,18 @@ export class CompaniesListComponent implements OnInit {
         this.showToast('Failed to submit response.', 'error');
       }
     });
+  }
+
+  // PRIVACY & TERMS MODAL
+  isPrivacyModalOpen = false;
+  privacyModalTab: 'pii' | 'security' | 'terms' | 'rights' = 'pii';
+
+  openPrivacyModal(tab: 'pii' | 'security' | 'terms' | 'rights' = 'pii') {
+    this.privacyModalTab = tab;
+    this.isPrivacyModalOpen = true;
+  }
+
+  closePrivacyModal() {
+    this.isPrivacyModalOpen = false;
   }
 }

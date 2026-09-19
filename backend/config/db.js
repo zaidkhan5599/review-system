@@ -424,9 +424,21 @@ async function initDb() {
     const compEstCols = [
       { name: 'price_kitchen_laminate', typePg: 'INT DEFAULT 120000', typeMysql: 'INT DEFAULT 120000' },
       { name: 'price_kitchen_acrylic', typePg: 'INT DEFAULT 180000', typeMysql: 'INT DEFAULT 180000' },
+      { name: 'price_kitchen_pu', typePg: 'INT DEFAULT 250000', typeMysql: 'INT DEFAULT 250000' },
+      { name: 'price_kitchen_countertop', typePg: 'INT DEFAULT 35000', typeMysql: 'INT DEFAULT 35000' },
       { name: 'price_wardrobe_laminate', typePg: 'INT DEFAULT 50000', typeMysql: 'INT DEFAULT 50000' },
       { name: 'price_wardrobe_sliding', typePg: 'INT DEFAULT 75000', typeMysql: 'INT DEFAULT 75000' },
-      { name: 'price_living_tv', typePg: 'INT DEFAULT 30000', typeMysql: 'INT DEFAULT 30000' }
+      { name: 'price_wardrobe_glass', typePg: 'INT DEFAULT 110000', typeMysql: 'INT DEFAULT 110000' },
+      { name: 'price_living_tv', typePg: 'INT DEFAULT 30000', typeMysql: 'INT DEFAULT 30000' },
+      { name: 'price_crockery_unit', typePg: 'INT DEFAULT 35000', typeMysql: 'INT DEFAULT 35000' },
+      { name: 'price_foyer_cabinet', typePg: 'INT DEFAULT 22000', typeMysql: 'INT DEFAULT 22000' },
+      { name: 'price_pooja_unit', typePg: 'INT DEFAULT 18000', typeMysql: 'INT DEFAULT 18000' },
+      { name: 'price_ceiling_living', typePg: 'INT DEFAULT 40000', typeMysql: 'INT DEFAULT 40000' },
+      { name: 'price_ceiling_full', typePg: 'INT DEFAULT 85000', typeMysql: 'INT DEFAULT 85000' },
+      { name: 'price_painting_royale', typePg: 'INT DEFAULT 48000', typeMysql: 'INT DEFAULT 48000' },
+      { name: 'price_accent_wall', typePg: 'INT DEFAULT 16000', typeMysql: 'INT DEFAULT 16000' },
+      { name: 'price_wooden_flooring', typePg: 'INT DEFAULT 32000', typeMysql: 'INT DEFAULT 32000' },
+      { name: 'price_bathroom_vanity', typePg: 'INT DEFAULT 14000', typeMysql: 'INT DEFAULT 14000' }
     ];
     for (const col of compEstCols) {
       if (dbPool.isPg) {
@@ -447,9 +459,21 @@ async function initDb() {
       UPDATE companies 
       SET price_kitchen_laminate = COALESCE(price_kitchen_laminate, 120000),
           price_kitchen_acrylic = COALESCE(price_kitchen_acrylic, 180000),
+          price_kitchen_pu = COALESCE(price_kitchen_pu, 250000),
+          price_kitchen_countertop = COALESCE(price_kitchen_countertop, 35000),
           price_wardrobe_laminate = COALESCE(price_wardrobe_laminate, 50000),
           price_wardrobe_sliding = COALESCE(price_wardrobe_sliding, 75000),
-          price_living_tv = COALESCE(price_living_tv, 30000)
+          price_wardrobe_glass = COALESCE(price_wardrobe_glass, 110000),
+          price_living_tv = COALESCE(price_living_tv, 30000),
+          price_crockery_unit = COALESCE(price_crockery_unit, 35000),
+          price_foyer_cabinet = COALESCE(price_foyer_cabinet, 22000),
+          price_pooja_unit = COALESCE(price_pooja_unit, 18000),
+          price_ceiling_living = COALESCE(price_ceiling_living, 40000),
+          price_ceiling_full = COALESCE(price_ceiling_full, 85000),
+          price_painting_royale = COALESCE(price_painting_royale, 48000),
+          price_accent_wall = COALESCE(price_accent_wall, 16000),
+          price_wooden_flooring = COALESCE(price_wooden_flooring, 32000),
+          price_bathroom_vanity = COALESCE(price_bathroom_vanity, 14000)
     `);
 
     // Backfill society name and layouts for existing portfolio items

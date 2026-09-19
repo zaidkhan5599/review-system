@@ -33,11 +33,38 @@ export interface RFQ {
   createdAt: number;
 }
 
+export interface EstimateBreakdown {
+  kitchen: number;
+  wardrobes: number;
+  livingDining: number;
+  ceilings: number;
+  walls: number;
+  flooring: number;
+  bathrooms: number;
+}
+
 export interface EstimateResult {
   companyId: number;
   name: string;
   logo?: string;
   estimatedCost: number;
+  breakdown?: EstimateBreakdown;
+}
+
+export interface EstimateOptions {
+  kitchen?: string;
+  kitchenCountertop?: boolean;
+  wardrobe?: string;
+  wardrobeCount?: number;
+  livingTv?: boolean;
+  crockeryUnit?: boolean;
+  foyerCabinet?: boolean;
+  poojaUnit?: boolean;
+  falseCeiling?: string;
+  painting?: string;
+  accentWall?: boolean;
+  woodenFlooring?: boolean;
+  bathroomVanityCount?: number;
 }
 
 @Injectable({
@@ -89,12 +116,20 @@ export class MarketplaceService {
     return this.http.put(`${this.apiUrl}/rfqs/${rfqId}`, { reply }, this.options);
   }
 
-  calculateEstimate(kitchen: string, wardrobe: string, wardrobeCount: number, livingTv: boolean): Observable<EstimateResult[]> {
-    return this.http.post<EstimateResult[]>(`${this.apiUrl}/estimate`, {
-      kitchen,
-      wardrobe,
-      wardrobeCount,
-      livingTv
-    }, this.options);
+  calculateEstimate(
+    optionsOrKitchen: EstimateOptions | string,
+    wardrobe?: string,
+    wardrobeCount?: number,
+    livingTv?: boolean
+  ): Observable<EstimateResult[]> {
+    const payload = typeof optionsOrKitchen === 'object'
+      ? optionsOrKitchen
+      : {
+          kitchen: optionsOrKitchen,
+          wardrobe,
+          wardrobeCount,
+          livingTv
+        };
+    return this.http.post<EstimateResult[]>(`${this.apiUrl}/estimate`, payload, this.options);
   }
 }
