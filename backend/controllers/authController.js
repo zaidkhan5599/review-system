@@ -63,8 +63,21 @@ const login = async (req, res) => {
       const isMatch = await verifyPassword(password, reviewer.password);
       if (isMatch) {
         if (!reviewer.verified || reviewer.verified === 0 || reviewer.verified === '0' || reviewer.verified === false) {
+          try {
+            const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+            const purpose = 'SIGNUP_VERIFICATION';
+            await dbPool.query('DELETE FROM otps WHERE email = ? AND purpose = ?', [reviewer.email.toLowerCase(), purpose]);
+            await dbPool.query(
+              'INSERT INTO otps (email, otp, purpose, expires_at) VALUES (?, ?, ?, ?)',
+              [reviewer.email.toLowerCase(), otpCode, purpose, Date.now() + 10 * 60 * 1000]
+            );
+            await sendOtpEmail(reviewer.email.toLowerCase(), otpCode, purpose);
+          } catch (otpErr) {
+            console.warn('Could not auto-send OTP on unverified login:', otpErr.message);
+          }
+
           return res.status(403).json({ 
-            error: 'Your email is not verified. Please verify your account first.', 
+            error: 'Your email is not verified. A new OTP has been sent to your email.', 
             email: reviewer.email, 
             role: 'REVIEWER', 
             unverified: true 
@@ -93,8 +106,21 @@ const login = async (req, res) => {
       const isMatch = await verifyPassword(password, company.password);
       if (isMatch) {
         if (!company.verified || company.verified === 0 || company.verified === '0' || company.verified === false) {
+          try {
+            const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+            const purpose = 'SIGNUP_VERIFICATION';
+            await dbPool.query('DELETE FROM otps WHERE email = ? AND purpose = ?', [company.email.toLowerCase(), purpose]);
+            await dbPool.query(
+              'INSERT INTO otps (email, otp, purpose, expires_at) VALUES (?, ?, ?, ?)',
+              [company.email.toLowerCase(), otpCode, purpose, Date.now() + 10 * 60 * 1000]
+            );
+            await sendOtpEmail(company.email.toLowerCase(), otpCode, purpose);
+          } catch (otpErr) {
+            console.warn('Could not auto-send OTP on unverified login:', otpErr.message);
+          }
+
           return res.status(403).json({ 
-            error: 'Your email is not verified. Please verify your account first.', 
+            error: 'Your email is not verified. A new OTP has been sent to your email.', 
             email: company.email, 
             role: 'COMPANY', 
             unverified: true 
@@ -446,7 +472,13 @@ const verifyOtp = async (req, res) => {
     }
     
     // OTP is valid! Mark user as verified
-    const targetTable = role.toUpperCase() === 'COMPANY' ? 'companies' : 'reviewers';
+    let targetTable = (role && role.toUpperCase() === 'COMPANY') ? 'companies' : 'reviewers';
+    if (!role) {
+      const [revs] = await dbPool.query('SELECT id FROM reviewers WHERE email = ?', [email.trim().toLowerCase()]);
+      if (revs.length === 0) {
+        targetTable = 'companies';
+      }
+    }
     await dbPool.query(
       `UPDATE ${targetTable} SET verified = ? WHERE email = ?`,
       [true, email.trim().toLowerCase()]
@@ -457,6 +489,9 @@ const verifyOtp = async (req, res) => {
       `SELECT * FROM ${targetTable} WHERE email = ?`,
       [email.trim().toLowerCase()]
     );
+    if (users.length === 0) {
+      return res.status(404).json({ error: 'User account not found.' });
+    }
     const user = users[0];
     
     // Delete the verified OTP
@@ -466,7 +501,7 @@ const verifyOtp = async (req, res) => {
     );
 
     // Generate JWT token
-    const roleString = role.toUpperCase(); // 'REVIEWER' or 'COMPANY'
+    const roleString = targetTable === 'companies' ? 'COMPANY' : 'REVIEWER';
     const mobileKey = roleString === 'COMPANY' ? 'contact_number' : 'mobile_number';
     const payload = {
       id: user.id,

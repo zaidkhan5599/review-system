@@ -706,8 +706,10 @@ main {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1rem;
+    padding: 2rem 1rem;
     animation: fadeIn 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .modal-content {
@@ -720,8 +722,17 @@ main {
     display: flex;
     flex-direction: column;
     box-shadow: 0 24px 64px -12px rgba(44, 40, 37, 0.18);
-    max-height: 90vh;
+    max-height: min(90vh, 850px);
+    margin: auto;
     animation: slideUp 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.modal-content form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .modal-content-wide {
@@ -735,6 +746,7 @@ main {
     align-items: center;
     justify-content: space-between;
     background: #FAF8F5;
+    flex-shrink: 0;
 }
 
 .modal-header h3 {
@@ -771,6 +783,27 @@ main {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
+    flex: 1;
+    min-height: 0;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+.modal-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.modal-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.modal-body::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 4px;
+}
+
+.modal-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.3);
 }
 
 .modal-footer {
@@ -780,6 +813,7 @@ main {
     justify-content: flex-end;
     gap: 1rem;
     background: #FAF8F5;
+    flex-shrink: 0;
 }
 
 /* Interactive Before-After Comparison Slider (Marketing Showcase) */

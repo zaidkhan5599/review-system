@@ -5,8 +5,12 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "server": "node backend/server.js",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "npm run test:e2e",
+    "test:unit": "ng test --watch=false --browsers=ChromeHeadless",
+    "test:e2e": "node --test tests/e2e/*.test.js",
+    "test:all": "npm run test:unit && npm run test:e2e"
   },
   "private": true,
   "dependencies": {

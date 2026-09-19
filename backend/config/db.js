@@ -61,6 +61,10 @@ async function getPool() {
 
         // Return rows matching mysql2 [rows, fields] array destructuring
         return [res.rows, res.fields];
+      },
+      async close() {
+        await pgPool.end();
+        dbAdapter = null;
       }
     };
   } else {
@@ -93,6 +97,10 @@ async function getPool() {
       isPg: false,
       async query(sql, params = []) {
         return await mysqlPool.query(sql, params);
+      },
+      async close() {
+        await mysqlPool.end();
+        dbAdapter = null;
       }
     };
   }
@@ -741,7 +749,15 @@ async function initDb() {
   }
 }
 
+async function closeDb() {
+  if (dbAdapter && dbAdapter.close) {
+    await dbAdapter.close();
+    dbAdapter = null;
+  }
+}
+
 module.exports = {
   getPool,
   initDb,
+  closeDb,
 };

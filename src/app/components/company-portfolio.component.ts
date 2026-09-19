@@ -263,8 +263,8 @@ interface Toast {
             <button class="close-btn" (click)="closeAddModal()"><i class="fa-solid fa-xmark"></i></button>
           </div>
 
-          <form (submit)="saveNewProject($event)">
-            <div class="modal-body" style="gap: 1.15rem;">
+          <form (submit)="saveNewProject($event)" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+            <div class="modal-body" style="gap: 1.15rem; overflow-y: auto; flex: 1; min-height: 0;">
               
               <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem;">
                 <div class="form-group">
@@ -366,7 +366,7 @@ interface Toast {
 
             </div>
 
-            <div class="modal-footer">
+            <div class="modal-footer" style="flex-shrink: 0;">
               <button type="button" class="btn btn-secondary" (click)="closeAddModal()">Cancel</button>
               <button type="submit" class="btn btn-primary" [disabled]="savingProject">
                 <i class="fa-solid fa-circle-notch fa-spin" *ngIf="savingProject"></i>

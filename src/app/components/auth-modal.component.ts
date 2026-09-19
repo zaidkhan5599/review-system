@@ -8,10 +8,11 @@ import { AuthService } from '../services/auth.service';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="modal-backdrop">
-      <div class="modal-content" style="max-width: 500px;">
+    <div class="modal-backdrop" (click)="onBackdropClick($event)">
+      <div class="modal-content" style="max-width: 500px;" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3>Login/Sign Up</h3>
+          <button class="close-btn" (click)="closeModal()" type="button" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></button>
         </div>
         
         <div class="modal-body">
@@ -313,7 +314,9 @@ export class AuthModalComponent {
   }
 
   onBackdropClick(event: MouseEvent) {
-    // Dismissal via backdrop click is disabled
+    if (event.target === event.currentTarget) {
+      this.closeModal();
+    }
   }
 
   onLogin(event: Event) {

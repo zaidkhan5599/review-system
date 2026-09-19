@@ -17,8 +17,8 @@ router.post('/:id/reviews', authMiddleware, companyController.addReview);
 router.post('/reviews/:reviewId/flag', companyController.flagReview); // Anyone can flag a review
 router.post('/reviews/:reviewId/verify', authMiddleware, companyController.verifyReview); // Admin only
 router.delete('/reviews/:reviewId', authMiddleware, companyController.deleteReview); // Admin only
-router.put('/:id', authMiddleware, companyController.updateCompany); // Admin only
 router.put('/reviews/:reviewId', authMiddleware, companyController.updateReview); // Admin only
+router.put('/:id', authMiddleware, companyController.updateCompany); // Admin only
 
 // Portfolio routes
 router.get('/:id/portfolio', companyController.getCompanyPortfolio);

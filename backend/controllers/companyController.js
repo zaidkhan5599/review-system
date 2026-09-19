@@ -286,8 +286,9 @@ const addReview = async (req, res) => {
   const companyId = parseInt(req.params.id, 10);
   const { rating, comment, invoiceNumber, uploadedInvoiceName } = req.body;
   
-  if (rating < 1 || rating > 5) {
-    return res.status(400).json({ error: 'Rating must be between 1 and 5 stars.' });
+  const ratingInt = parseInt(rating, 10);
+  if (isNaN(ratingInt) || ratingInt < 1 || ratingInt > 5) {
+    return res.status(400).json({ error: 'Rating must be an integer between 1 and 5 stars.' });
   }
   
   const dbPool = await getPool();
@@ -359,7 +360,7 @@ const addReview = async (req, res) => {
       'INSERT INTO reviews (reviewer_name, rating, comment, timestamp, email, uploaded_invoice_name, invoice_number, flag_count, verified, status, company_id, reviewer_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         req.user.name,
-        rating,
+        ratingInt,
         comment || '',
         timestamp,
         req.user.email,
@@ -465,7 +466,7 @@ const verifyReview = async (req, res) => {
     }
     
     await dbPool.query(
-      'UPDATE reviews SET verified = true, status = "VERIFIED" WHERE id = ?',
+      "UPDATE reviews SET verified = true, status = 'VERIFIED' WHERE id = ?",
       [reviewId]
     );
     
