@@ -2,7 +2,8 @@ import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService, User } from '../services/auth.service';
-import { CompanyService, InteriorDesignCompany } from '../services/company.service';
+import { CompanyService } from '../services/company.service';
+import { ImageCompressorService } from '../services/image-compressor.service';
 
 @Component({
   selector: 'app-user-profile-modal',
@@ -69,10 +70,20 @@ import { CompanyService, InteriorDesignCompany } from '../services/company.servi
                   <p style="font-size: 0.75rem; color: var(--text-secondary);">Click to upload new logo image</p>
                   <input type="file" id="prof-comp-logo" accept="image/*" (change)="onLogoSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
                   
-                  <div *ngIf="companyForm.logo" style="margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
-                    <img [src]="companyForm.logo" style="width: 40px; height: 40px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-border);">
-                    <span style="font-size: 0.75rem; font-weight: 600; color: var(--success-color);">Logo uploaded!</span>
-                    <button type="button" class="close-btn" style="display: inline-flex; width: 16px; height: 16px; font-size: 0.65rem; background: rgba(255,255,255,0.1);" (click)="removeLogo(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                  <div *ngIf="isCompressingLogo" style="margin-top: 0.5rem; font-size: 0.75rem; color: #926017; display: flex; align-items: center; justify-content: center; gap: 0.35rem;">
+                    <i class="fa-solid fa-spinner fa-spin"></i> <span>Optimizing to WebP...</span>
+                  </div>
+
+                  <div *ngIf="companyForm.logo && !isCompressingLogo" style="margin-top: 0.5rem; display: flex; flex-direction: column; align-items: center; gap: 0.35rem;">
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                      <img [src]="companyForm.logo" style="width: 40px; height: 40px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-border);">
+                      <span style="font-size: 0.75rem; font-weight: 600; color: var(--success-color);">Logo Attached</span>
+                      <button type="button" class="close-btn" style="display: inline-flex; width: 16px; height: 16px; font-size: 0.65rem; background: rgba(255,255,255,0.1);" (click)="removeLogo(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div *ngIf="logoStats" class="compression-badge">
+                      <i class="fa-solid fa-bolt"></i>
+                      <span>{{ logoStats.original }} → <strong>{{ logoStats.compressed }}</strong> (<span class="savings-highlight">{{ logoStats.savings }}% lighter</span>)</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -201,9 +212,17 @@ export class UserProfileModalComponent implements OnInit {
     extraVideo3: ''
   };
 
+  logoStats?: { original: string; compressed: string; savings: number };
+  beforeStats?: { original: string; compressed: string; savings: number };
+  afterStats?: { original: string; compressed: string; savings: number };
+  isCompressingLogo = false;
+  isCompressingBefore = false;
+  isCompressingAfter = false;
+
   constructor(
     private authService: AuthService,
-    private companyService: CompanyService
+    private companyService: CompanyService,
+    private imageCompressor: ImageCompressorService
   ) {}
 
   ngOnInit() {
@@ -326,48 +345,105 @@ export class UserProfileModalComponent implements OnInit {
     }
   }
 
-  onLogoSelected(event: any) {
+  async onLogoSelected(event: any) {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.companyForm.logo = reader.result as string;
-      };
-      reader.readAsDataURL(file);
+      this.isCompressingLogo = true;
+      try {
+        const result = await this.imageCompressor.compressFile(file, {
+          maxWidth: 400,
+          maxHeight: 400,
+          quality: 0.85
+        });
+        this.companyForm.logo = result.dataUrl;
+        this.logoStats = {
+          original: result.formattedOriginalSize,
+          compressed: result.formattedCompressedSize,
+          savings: result.savingsPercent
+        };
+      } catch (err) {
+        console.warn('Fallback reading logo in profile modal', err);
+        const reader = new FileReader();
+        reader.onload = () => {
+          this.companyForm.logo = reader.result as string;
+        };
+        reader.readAsDataURL(file);
+      } finally {
+        this.isCompressingLogo = false;
+      }
     }
   }
 
   removeLogo() {
     this.companyForm.logo = '';
+    this.logoStats = undefined;
   }
 
-  onBeforeImageSelected(event: any) {
+  async onBeforeImageSelected(event: any) {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.companyForm.beforeImage = reader.result as string;
-      };
-      reader.readAsDataURL(file);
+      this.isCompressingBefore = true;
+      try {
+        const result = await this.imageCompressor.compressFile(file, {
+          maxWidth: 1280,
+          maxHeight: 800,
+          quality: 0.82
+        });
+        this.companyForm.beforeImage = result.dataUrl;
+        this.beforeStats = {
+          original: result.formattedOriginalSize,
+          compressed: result.formattedCompressedSize,
+          savings: result.savingsPercent
+        };
+      } catch (err) {
+        console.warn('Fallback reading before image in profile modal', err);
+        const reader = new FileReader();
+        reader.onload = () => {
+          this.companyForm.beforeImage = reader.result as string;
+        };
+        reader.readAsDataURL(file);
+      } finally {
+        this.isCompressingBefore = false;
+      }
     }
   }
 
   removeBeforeImage() {
     this.companyForm.beforeImage = '';
+    this.beforeStats = undefined;
   }
 
-  onAfterImageSelected(event: any) {
+  async onAfterImageSelected(event: any) {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.companyForm.afterImage = reader.result as string;
-      };
-      reader.readAsDataURL(file);
+      this.isCompressingAfter = true;
+      try {
+        const result = await this.imageCompressor.compressFile(file, {
+          maxWidth: 1280,
+          maxHeight: 800,
+          quality: 0.82
+        });
+        this.companyForm.afterImage = result.dataUrl;
+        this.afterStats = {
+          original: result.formattedOriginalSize,
+          compressed: result.formattedCompressedSize,
+          savings: result.savingsPercent
+        };
+      } catch (err) {
+        console.warn('Fallback reading after image in profile modal', err);
+        const reader = new FileReader();
+        reader.onload = () => {
+          this.companyForm.afterImage = reader.result as string;
+        };
+        reader.readAsDataURL(file);
+      } finally {
+        this.isCompressingAfter = false;
+      }
     }
   }
 
   removeAfterImage() {
     this.companyForm.afterImage = '';
+    this.afterStats = undefined;
   }
 }

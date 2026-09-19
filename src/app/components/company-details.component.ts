@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { CompanyService, InteriorDesignCompany, Review } from '../services/company.service';
+import { ImageCompressorService } from '../services/image-compressor.service';
 import { AuthModalComponent } from './auth-modal.component';
 import { UserProfileModalComponent } from './user-profile-modal.component';
 import { ReviewEditModalComponent } from './review-edit-modal.component';
@@ -155,10 +156,20 @@ interface Toast {
                   <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">Click to upload Before Image</p>
                   <input type="file" accept="image/*" (change)="onDetailBeforeSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
                   
-                  <div *ngIf="editMedia.beforeImage" style="margin-top: 0.75rem; display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.25rem 0.5rem; border-radius: 4px; border: 1px solid var(--card-border);">
-                    <img [src]="editMedia.beforeImage" style="width: 44px; height: 44px; border-radius: 4px; object-fit: cover; border: 1px solid var(--card-border);">
-                    <span style="font-size: 0.75rem; color: var(--success-color); font-weight: 600;">Selected</span>
-                    <button type="button" class="close-btn" style="display: inline-flex; width: 18px; height: 18px; font-size: 0.75rem; background: rgba(0,0,0,0.05);" (click)="removeDetailBefore(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                  <div *ngIf="isCompressingDetailBefore" style="margin-top: 0.5rem; font-size: 0.74rem; color: #926017; display: flex; align-items: center; gap: 0.35rem;">
+                    <i class="fa-solid fa-spinner fa-spin"></i> <span>Optimizing to WebP...</span>
+                  </div>
+
+                  <div *ngIf="editMedia.beforeImage && !isCompressingDetailBefore" style="margin-top: 0.75rem; display: flex; flex-direction: column; align-items: center; gap: 0.35rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.25rem 0.5rem; border-radius: 4px; border: 1px solid var(--card-border);">
+                      <img [src]="editMedia.beforeImage" style="width: 44px; height: 44px; border-radius: 4px; object-fit: cover; border: 1px solid var(--card-border);">
+                      <span style="font-size: 0.75rem; color: var(--success-color); font-weight: 600;">Selected</span>
+                      <button type="button" class="close-btn" style="display: inline-flex; width: 18px; height: 18px; font-size: 0.75rem; background: rgba(0,0,0,0.05);" (click)="removeDetailBefore(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div *ngIf="detailBeforeStats" class="compression-badge">
+                      <i class="fa-solid fa-bolt"></i>
+                      <span>{{ detailBeforeStats.original }} → <strong>{{ detailBeforeStats.compressed }}</strong> (<span class="savings-highlight">{{ detailBeforeStats.savings }}% lighter</span>)</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -171,10 +182,20 @@ interface Toast {
                   <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">Click to upload After Image</p>
                   <input type="file" accept="image/*" (change)="onDetailAfterSelected($event)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
                   
-                  <div *ngIf="editMedia.afterImage" style="margin-top: 0.75rem; display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.25rem 0.5rem; border-radius: 4px; border: 1px solid var(--card-border);">
-                    <img [src]="editMedia.afterImage" style="width: 44px; height: 44px; border-radius: 4px; object-fit: cover; border: 1px solid var(--card-border);">
-                    <span style="font-size: 0.75rem; color: var(--success-color); font-weight: 600;">Selected</span>
-                    <button type="button" class="close-btn" style="display: inline-flex; width: 18px; height: 18px; font-size: 0.75rem; background: rgba(0,0,0,0.05);" (click)="removeDetailAfter(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                  <div *ngIf="isCompressingDetailAfter" style="margin-top: 0.5rem; font-size: 0.74rem; color: #926017; display: flex; align-items: center; gap: 0.35rem;">
+                    <i class="fa-solid fa-spinner fa-spin"></i> <span>Optimizing to WebP...</span>
+                  </div>
+
+                  <div *ngIf="editMedia.afterImage && !isCompressingDetailAfter" style="margin-top: 0.75rem; display: flex; flex-direction: column; align-items: center; gap: 0.35rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.25rem 0.5rem; border-radius: 4px; border: 1px solid var(--card-border);">
+                      <img [src]="editMedia.afterImage" style="width: 44px; height: 44px; border-radius: 4px; object-fit: cover; border: 1px solid var(--card-border);">
+                      <span style="font-size: 0.75rem; color: var(--success-color); font-weight: 600;">Selected</span>
+                      <button type="button" class="close-btn" style="display: inline-flex; width: 18px; height: 18px; font-size: 0.75rem; background: rgba(0,0,0,0.05);" (click)="removeDetailAfter(); $event.stopPropagation()"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div *ngIf="detailAfterStats" class="compression-badge">
+                      <i class="fa-solid fa-bolt"></i>
+                      <span>{{ detailAfterStats.original }} → <strong>{{ detailAfterStats.compressed }}</strong> (<span class="savings-highlight">{{ detailAfterStats.savings }}% lighter</span>)</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -687,34 +708,72 @@ export class CompanyDetailsComponent implements OnInit {
     return user?.role === 'COMPANY' && this.company?.email?.toLowerCase() === user?.email?.toLowerCase();
   }
 
-  onDetailBeforeSelected(event: any) {
+  async onDetailBeforeSelected(event: any) {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.editMedia.beforeImage = reader.result as string;
-      };
-      reader.readAsDataURL(file);
+      this.isCompressingDetailBefore = true;
+      try {
+        const result = await this.imageCompressor.compressFile(file, {
+          maxWidth: 1280,
+          maxHeight: 800,
+          quality: 0.82
+        });
+        this.editMedia.beforeImage = result.dataUrl;
+        this.detailBeforeStats = {
+          original: result.formattedOriginalSize,
+          compressed: result.formattedCompressedSize,
+          savings: result.savingsPercent
+        };
+      } catch (err) {
+        console.warn('Fallback reading detail before image', err);
+        const reader = new FileReader();
+        reader.onload = () => {
+          this.editMedia.beforeImage = reader.result as string;
+        };
+        reader.readAsDataURL(file);
+      } finally {
+        this.isCompressingDetailBefore = false;
+      }
     }
   }
 
   removeDetailBefore() {
     this.editMedia.beforeImage = '';
+    this.detailBeforeStats = undefined;
   }
 
-  onDetailAfterSelected(event: any) {
+  async onDetailAfterSelected(event: any) {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.editMedia.afterImage = reader.result as string;
-      };
-      reader.readAsDataURL(file);
+      this.isCompressingDetailAfter = true;
+      try {
+        const result = await this.imageCompressor.compressFile(file, {
+          maxWidth: 1280,
+          maxHeight: 800,
+          quality: 0.82
+        });
+        this.editMedia.afterImage = result.dataUrl;
+        this.detailAfterStats = {
+          original: result.formattedOriginalSize,
+          compressed: result.formattedCompressedSize,
+          savings: result.savingsPercent
+        };
+      } catch (err) {
+        console.warn('Fallback reading detail after image', err);
+        const reader = new FileReader();
+        reader.onload = () => {
+          this.editMedia.afterImage = reader.result as string;
+        };
+        reader.readAsDataURL(file);
+      } finally {
+        this.isCompressingDetailAfter = false;
+      }
     }
   }
 
   removeDetailAfter() {
     this.editMedia.afterImage = '';
+    this.detailAfterStats = undefined;
   }
 
   resetShowcaseForm() {
@@ -787,11 +846,17 @@ export class CompanyDetailsComponent implements OnInit {
 
   currentUser: any;
 
+  detailBeforeStats?: { original: string; compressed: string; savings: number };
+  detailAfterStats?: { original: string; compressed: string; savings: number };
+  isCompressingDetailBefore = false;
+  isCompressingDetailAfter = false;
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private authService: AuthService,
-    private companyService: CompanyService
+    private companyService: CompanyService,
+    private imageCompressor: ImageCompressorService
   ) {
     this.currentUser = this.authService.currentUser;
 

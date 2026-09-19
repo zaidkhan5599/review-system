@@ -2900,4 +2900,40 @@ input:focus, textarea:focus, select:focus {
     color: var(--text-primary);
 }
 
+/* ==========================================================================
+   IMAGE OPTIMIZER & WEBP COMPRESSION BADGE
+   ========================================================================== */
+.compression-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.73rem;
+    line-height: 1.2;
+    background: rgba(16, 185, 129, 0.09);
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    padding: 3px 9px;
+    border-radius: 9999px;
+    margin-top: 6px;
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    animation: fadeInBadge 0.25s ease-in-out;
+}
+
+.compression-badge i {
+    font-size: 0.75rem;
+    color: #059669;
+}
+
+.compression-badge .savings-highlight {
+    font-weight: 700;
+    color: #065f46;
+}
+
+@keyframes fadeInBadge {
+    from { opacity: 0; transform: translateY(-2px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+
 

@@ -6,6 +6,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService } from '../services/auth.service';
 import { CompanyService, InteriorDesignCompany, PortfolioItem } from '../services/company.service';
 import { MarketplaceService, IdeaBoard } from '../services/marketplace.service';
+import { ImageCompressorService } from '../services/image-compressor.service';
 
 interface Toast {
   id: number;
@@ -357,9 +358,17 @@ interface Toast {
                   <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">Click to upload project photo</p>
                   <input type="file" accept="image/*" (change)="onFileSelected($event)" required style="position: absolute; inset: 0; opacity: 0; cursor: pointer;">
                   
-                  <div *ngIf="newItem.image" style="margin-top: 0.75rem; display: flex; flex-direction: column; align-items: center; gap: 0.35rem;">
+                  <div *ngIf="isCompressingProjectImage" style="margin-top: 0.75rem; font-size: 0.75rem; color: #926017; display: flex; align-items: center; justify-content: center; gap: 0.35rem;">
+                    <i class="fa-solid fa-spinner fa-spin"></i> <span>Optimizing to WebP...</span>
+                  </div>
+
+                  <div *ngIf="newItem.image && !isCompressingProjectImage" style="margin-top: 0.75rem; display: flex; flex-direction: column; align-items: center; gap: 0.35rem;">
                     <img [src]="newItem.image" style="max-height: 80px; border-radius: 4px; border: 1px solid var(--card-border); object-fit: cover;">
-                    <span style="font-size: 0.7rem; color: var(--success-color); font-weight: 600;">Image Selected</span>
+                    <span style="font-size: 0.7rem; color: var(--success-color); font-weight: 600;">Image Attached</span>
+                    <div *ngIf="projectImageStats" class="compression-badge">
+                      <i class="fa-solid fa-bolt"></i>
+                      <span>{{ projectImageStats.original }} → <strong>{{ projectImageStats.compressed }}</strong> (<span class="savings-highlight">{{ projectImageStats.savings }}% lighter</span>)</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1149,13 +1158,18 @@ export class CompanyPortfolioComponent implements OnInit {
   showBoardDropdown = false;
   currentUser: any;
 
+  // Project Image Compression State
+  projectImageStats?: { original: string; compressed: string; savings: number };
+  isCompressingProjectImage = false;
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private companyService: CompanyService,
     private authService: AuthService,
     private marketplaceService: MarketplaceService,
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    private imageCompressor: ImageCompressorService
   ) {
     this.currentUser = this.authService.currentUser;
   }
@@ -1307,25 +1321,43 @@ export class CompanyPortfolioComponent implements OnInit {
       budget: '',
       tags: ''
     };
+    this.projectImageStats = undefined;
+    this.isCompressingProjectImage = false;
     this.showAddModal = true;
   }
 
   closeAddModal() {
     this.showAddModal = false;
+    this.projectImageStats = undefined;
+    this.isCompressingProjectImage = false;
   }
 
-  onFileSelected(event: any) {
+  async onFileSelected(event: any) {
     const file = event.target.files?.[0];
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        this.showToast('File size must be under 5MB.', 'error');
-        return;
+      this.isCompressingProjectImage = true;
+      try {
+        const result = await this.imageCompressor.compressFile(file, {
+          maxWidth: 1280,
+          maxHeight: 800,
+          quality: 0.82
+        });
+        this.newItem.image = result.dataUrl;
+        this.projectImageStats = {
+          original: result.formattedOriginalSize,
+          compressed: result.formattedCompressedSize,
+          savings: result.savingsPercent
+        };
+      } catch (err) {
+        console.warn('Fallback reading portfolio project image', err);
+        const reader = new FileReader();
+        reader.onload = () => {
+          this.newItem.image = reader.result as string;
+        };
+        reader.readAsDataURL(file);
+      } finally {
+        this.isCompressingProjectImage = false;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.newItem.image = reader.result as string;
-      };
-      reader.readAsDataURL(file);
     }
   }
 
